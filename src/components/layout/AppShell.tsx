@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
   CalendarDays,
   FolderKanban,
   LayoutDashboard,
+  LogIn,
   LogOut,
   Menu,
   Moon,
@@ -62,10 +63,12 @@ export function AppShell({ children }: AppShellProps) {
     { to: '/insights', label: t('navInsights'), icon: BarChart3 },
   ];
 
-  const personalItems = [
-    { to: '/profile', label: t('navProfile'), icon: User },
-    { to: '/settings', label: t('navSettings'), icon: Settings },
-  ];
+  const personalItems = user
+    ? [
+        { to: '/profile', label: t('navProfile'), icon: User },
+        { to: '/settings', label: t('navSettings'), icon: Settings },
+      ]
+    : [{ to: '/settings', label: t('navSettings'), icon: Settings }];
 
   const handleSignOut = async () => {
     await signOut();
@@ -192,72 +195,106 @@ export function AppShell({ children }: AppShellProps) {
 
         {/* Compact Bottom Account Area */}
         <div className="border-t border-[#E4E5DC] p-3 dark:border-[#303C34]">
-          <div
-            className={`flex items-center rounded-[10px] px-2 py-2 ${
-              isCompact ? 'justify-center' : 'gap-2.5'
-            }`}
-          >
-            {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={displayName}
-                className="h-8 w-8 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DDE8DC] text-[11px] font-semibold text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]">
-                {displayName.slice(0, 2).toUpperCase()}
-              </div>
-            )}
+          {user ? (
+            <>
+              <div
+                className={`flex items-center rounded-[10px] px-2 py-2 ${
+                  isCompact ? 'justify-center' : 'gap-2.5'
+                }`}
+              >
+                {profile?.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={displayName}
+                    className="h-8 w-8 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DDE8DC] text-[11px] font-semibold text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]">
+                    {displayName.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
 
-            {!isCompact && (
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-[13px] font-medium text-[#202720] dark:text-[#F0F2ED]">
-                    {displayName}
-                  </p>
-                  {isAdmin && (
-                    <span className="rounded bg-[#DDE8DC] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]">
-                      Admin
-                    </span>
+                {!isCompact && (
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-[13px] font-medium text-[#202720] dark:text-[#F0F2ED]">
+                        {displayName}
+                      </p>
+                      {isAdmin && (
+                        <span className="rounded bg-[#DDE8DC] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]">
+                          Admin
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-[11px] text-[#9A9F97] dark:text-[#A3AEA5]">
+                      {user.email ?? ''}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className={`mt-1.5 flex gap-1.5 ${isCompact ? 'flex-col items-center' : 'items-center'}`}>
+                <NotificationBell />
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] px-2.5 py-1.5 text-xs font-medium text-[#747D73] transition-colors hover:border-[#D4D8CE] hover:text-[#202720] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#F0F2ED]"
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <Sun className="h-3.5 w-3.5 text-[#B69A69]" />
+                      {!isCompact && <span>{t('lightMode')}</span>}
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-3.5 w-3.5 text-[#183D32]" />
+                      {!isCompact && <span>{t('darkMode')}</span>}
+                    </>
                   )}
-                </div>
-                <p className="truncate text-[11px] text-[#9A9F97] dark:text-[#A3AEA5]">
-                  {user?.email ?? ''}
-                </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  title={t('signOut')}
+                  className="flex items-center justify-center rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] p-1.5 text-[#747D73] transition-colors hover:border-[#B85D55]/40 hover:text-[#B85D55] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#E28B83]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
               </div>
-            )}
-          </div>
-
-          <div className={`mt-1.5 flex gap-1.5 ${isCompact ? 'flex-col items-center' : 'items-center'}`}>
-            <NotificationBell />
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] px-2.5 py-1.5 text-xs font-medium text-[#747D73] transition-colors hover:border-[#D4D8CE] hover:text-[#202720] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#F0F2ED]"
-            >
-              {theme === 'dark' ? (
-                <>
-                  <Sun className="h-3.5 w-3.5 text-[#B69A69]" />
-                  {!isCompact && <span>{t('lightMode')}</span>}
-                </>
-              ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5 text-[#183D32]" />
-                  {!isCompact && <span>{t('darkMode')}</span>}
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title={t('signOut')}
-              className="flex items-center justify-center rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] p-1.5 text-[#747D73] transition-colors hover:border-[#B85D55]/40 hover:text-[#B85D55] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#E28B83]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </div>
+            </>
+          ) : (
+            <div className="space-y-2">
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center justify-center gap-2 rounded-[9px] bg-[#183D32] py-2 text-xs font-medium text-white transition-colors hover:bg-[#244F40] dark:bg-[#78A98C] dark:text-[#121915] ${
+                  isCompact ? 'px-2' : 'px-3'
+                }`}
+              >
+                <LogIn className="h-3.5 w-3.5 shrink-0" />
+                {!isCompact && <span>{t('signInBtn')}</span>}
+              </Link>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] px-2.5 py-1.5 text-xs font-medium text-[#747D73] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5]"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5 text-[#B69A69]" />
+                    {!isCompact && <span>{t('lightMode')}</span>}
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5 text-[#183D32]" />
+                    {!isCompact && <span>{t('darkMode')}</span>}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );

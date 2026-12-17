@@ -15,6 +15,7 @@ import {
 interface DayViewProps {
   anchorDate: Date;
   events: CalendarEvent[];
+  canEditEvent?: (event: CalendarEvent) => boolean;
   onSelectSlot: (dateISO: string, startTime: string, endTime: string) => void;
   onSelectEvent: (event: CalendarEvent) => void;
   onToggleComplete?: (event: CalendarEvent) => void;
@@ -25,6 +26,7 @@ const HOURS = Array.from({ length: 18 }, (_, i) => i + 6);
 export function DayView({
   anchorDate,
   events,
+  canEditEvent,
   onSelectSlot,
   onSelectEvent,
   onToggleComplete,
@@ -105,7 +107,7 @@ export function DayView({
                         className="flex flex-col justify-between gap-2 rounded-[9px] border p-3.5 transition-all hover:brightness-95 dark:hover:brightness-110 sm:flex-row sm:items-center"
                       >
                         <div className="flex min-w-0 items-start gap-3">
-                          {onToggleComplete && (
+                          {onToggleComplete && (!canEditEvent || canEditEvent(ev)) && (
                             <button
                               type="button"
                               onClick={(e) => {

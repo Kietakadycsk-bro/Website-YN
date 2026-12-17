@@ -28,7 +28,7 @@ import {
 } from '@/utils/timezone';
 
 export function DashboardPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const { lang, t } = useTranslation();
   const locale = getDateFnsLocale(lang);
   const { showToast } = useToast();
@@ -99,6 +99,13 @@ export function DashboardPage() {
     const max = Math.max(1, ...counts.map((c) => c.count));
     return { counts, max };
   }, [events, todayObj, todayISO]);
+
+  const canEditEvent = (ev: CalendarEvent): boolean => {
+    if (!user) return false;
+    if (isAdmin) return true;
+    const parent = schedules.find((s) => s.id === ev.schedule_id);
+    return parent?.user_id === user.id;
+  };
 
   const handleSaveEvent = async (values: EventFormValues, editingId?: string) => {
     try {
@@ -180,16 +187,18 @@ export function DashboardPage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </SecondaryButton>
           </Link>
-          <PrimaryButton
-            type="button"
-            onClick={() => {
-              setSelectedEvent(null);
-              setEventModalOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            <span>{t('createEvent')}</span>
-          </PrimaryButton>
+          {user && (
+            <PrimaryButton
+              type="button"
+              onClick={() => {
+                setSelectedEvent(null);
+                setEventModalOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              <span>{t('createEvent')}</span>
+            </PrimaryButton>
+          )}
         </div>
       </header>
 
@@ -311,21 +320,23 @@ export function DashboardPage() {
                       />
 
                       <div className="flex min-w-0 items-start gap-3">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleToggleComplete(ev);
-                          }}
-                          title={isCompleted ? 'Mark as pending' : 'Mark as completed'}
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                            isCompleted
-                              ? 'border-[#477A5C] bg-[#477A5C] text-white dark:border-[#78A98C] dark:bg-[#78A98C] dark:text-[#121915]'
-                              : 'border-[#D4D8CE] bg-white text-transparent hover:border-[#3F745B] dark:border-[#303C34] dark:bg-[#1B2520] dark:hover:border-[#78A98C]'
-                          }`}
-                        >
-                          <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                        </button>
+                        {canEditEvent(ev) && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleComplete(ev);
+                            }}
+                            title={isCompleted ? 'Mark as pending' : 'Mark as completed'}
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                              isCompleted
+                                ? 'border-[#477A5C] bg-[#477A5C] text-white dark:border-[#78A98C] dark:bg-[#78A98C] dark:text-[#121915]'
+                                : 'border-[#D4D8CE] bg-white text-transparent hover:border-[#3F745B] dark:border-[#303C34] dark:bg-[#1B2520] dark:hover:border-[#78A98C]'
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                          </button>
+                        )}
 
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -484,9 +495,10 @@ export function DashboardPage() {
       <EventModal
         open={eventModalOpen}
         onClose={() => setEventModalOpen(false)}
-        schedules={schedules}
+        schedules={selectedEvent ? schedules : schedules.filter((s) => user && (isAdmin || s.user_id === user.id))}
         existingEvents={events}
         selectedEvent={selectedEvent}
+        canEdit={selectedEvent ? canEditEvent(selectedEvent) : Boolean(user)}
         initialDate={todayISO}
         initialStartTime="09:00"
         initialEndTime="10:00"

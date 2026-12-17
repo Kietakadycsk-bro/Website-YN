@@ -4,31 +4,12 @@ import type { EventFormValues } from '@/types/calendar';
 import { toVietnameseError } from '@/utils/errorMessages';
 
 export const eventService = {
-  async listEventsForUser(
-    userId: string,
-    startDate?: string,
-    endDate?: string,
-    isAdmin = false
-  ): Promise<CalendarEvent[]> {
-    let scheduleIds: string[] | null = null;
-    if (!isAdmin) {
-      const { data: schedules, error: schedError } = await supabase
-        .from('schedules')
-        .select('id')
-        .eq('user_id', userId);
-
-      if (schedError) throw new Error(toVietnameseError(schedError, 'Không thể kiểm tra danh sách lịch trình.'));
-      scheduleIds = (schedules ?? []).map((s) => s.id);
-      if (scheduleIds.length === 0) return [];
-    }
-
+  async listVisibleEvents(startDate?: string, endDate?: string): Promise<CalendarEvent[]> {
     let query = supabase
       .from('events')
       .select('*')
       .order('event_date', { ascending: true })
       .order('start_time', { ascending: true });
-
-    if (scheduleIds) query = query.in('schedule_id', scheduleIds);
 
     if (startDate) query = query.gte('event_date', startDate);
     if (endDate) query = query.lte('event_date', endDate);
@@ -63,7 +44,12 @@ export const eventService = {
     return (data ?? []) as CalendarEvent[];
   },
 
-  async createEvent(userId: string, values: EventFormValues, isAdmin = false): Promise<CalendarEvent> {
+  async createEvent(
+    userId: string,
+    values: EventFormValues,
+    isAdmin = false,
+    creatorName?: string
+  ): Promise<CalendarEvent> {
     if (!isAdmin) {
       const { data: ownerCheck, error: checkErr } = await supabase
         .from('schedules')
@@ -82,6 +68,7 @@ export const eventService = {
       .from('events')
       .insert({
         schedule_id: values.schedule_id,
+        creator_name: creatorName || null,
         title: values.title.trim(),
         description: values.description.trim() || null,
         event_date: values.event_date,

@@ -18,6 +18,7 @@ import {
 interface WeekViewProps {
   anchorDate: Date;
   events: CalendarEvent[];
+  canEditEvent?: (event: CalendarEvent) => boolean;
   onSelectSlot: (dateISO: string, startTime: string, endTime: string) => void;
   onSelectEvent: (event: CalendarEvent) => void;
   onMoveEvent: (
@@ -90,6 +91,7 @@ function layoutOverlappingEvents(dayEvents: CalendarEvent[]) {
 export function WeekView({
   anchorDate,
   events,
+  canEditEvent,
   onSelectSlot,
   onSelectEvent,
   onMoveEvent,
@@ -441,6 +443,7 @@ export function WeekView({
 
                 {positioned.map(({ event: ev, col, totalCols }) => {
                   const startMin = timeToMinutes(ev.start_time);
+                  const isEditable = canEditEvent ? canEditEvent(ev) : true;
                   const isResizingThis = resizing?.event.id === ev.id;
                   const endMin = isResizingThis
                     ? resizing.previewEndMinutes
@@ -455,8 +458,8 @@ export function WeekView({
                   return (
                     <div
                       key={ev.id}
-                      draggable={!isResizingThis}
-                      onDragStart={(e) => handleDragStart(e, ev)}
+                      draggable={isEditable && !isResizingThis}
+                      onDragStart={(e) => isEditable && handleDragStart(e, ev)}
                       onDragEnd={handleDragEnd}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -471,9 +474,9 @@ export function WeekView({
                         borderColor: `${style.accent}38`,
                         borderLeft: `3.5px solid ${style.accent}`,
                       }}
-                      className={`group absolute z-10 flex cursor-grab flex-col overflow-hidden rounded-[7px] border px-2 py-1.5 text-left transition-all hover:z-20 hover:brightness-95 active:cursor-grabbing dark:hover:brightness-110 ${
-                        isCancelled ? 'opacity-50 line-through' : ''
-                      }`}
+                      className={`group absolute z-10 flex flex-col overflow-hidden rounded-[7px] border px-2 py-1.5 text-left transition-all hover:z-20 hover:brightness-95 dark:hover:brightness-110 ${
+                        isEditable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                      } ${isCancelled ? 'opacity-50 line-through' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-1">
                         <p
@@ -483,7 +486,9 @@ export function WeekView({
                         >
                           {ev.title}
                         </p>
-                        <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-[#9A9F97] opacity-0 transition-opacity group-hover:opacity-100" />
+                        {isEditable && (
+                          <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-[#9A9F97] opacity-0 transition-opacity group-hover:opacity-100" />
+                        )}
                       </div>
 
                       {height >= 38 && (
@@ -511,13 +516,15 @@ export function WeekView({
                       )}
 
                       {/* Bottom Resize Handle */}
-                      <div
-                        onMouseDown={(e) => handleResizeStart(e, ev)}
-                        title="Kéo để đổi thời lượng"
-                        className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 transition-opacity group-hover:opacity-100"
-                      >
-                        <div className="mx-auto mt-0.5 h-0.5 w-6 rounded-full bg-[#3F745B]/60 dark:bg-[#78A98C]/70" />
-                      </div>
+                      {isEditable && (
+                        <div
+                          onMouseDown={(e) => handleResizeStart(e, ev)}
+                          title="Kéo để đổi thời lượng"
+                          className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 transition-opacity group-hover:opacity-100"
+                        >
+                          <div className="mx-auto mt-0.5 h-0.5 w-6 rounded-full bg-[#3F745B]/60 dark:bg-[#78A98C]/70" />
+                        </div>
+                      )}
                     </div>
                   );
                 })}

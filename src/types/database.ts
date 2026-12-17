@@ -26,6 +26,7 @@ export interface UserProfile {
 export interface Schedule {
   id: string;
   user_id: string;
+  creator_name?: string | null;
   title: string;
   description: string | null;
   slug: string;
@@ -38,6 +39,7 @@ export interface Schedule {
 export interface CalendarEvent {
   id: string;
   schedule_id: string;
+  creator_name?: string | null;
   title: string;
   description: string | null;
   event_date: string; // YYYY-MM-DD
@@ -51,5 +53,16 @@ export interface CalendarEvent {
   status: EventStatus;
   visibility?: EventVisibility;
   sort_order: number;
+  created_at: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  schedule_id: string;
+  event_id: string | null;
+  action: string;
+  actor_id: string | null;
+  actor_name: string;
+  summary: string;
   created_at: string;
 }

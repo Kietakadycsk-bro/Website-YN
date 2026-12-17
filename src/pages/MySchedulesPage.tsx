@@ -28,7 +28,7 @@ import type { Schedule } from '@/types/database';
 type SortOption = 'updated' | 'title' | 'events';
 
 export function MySchedulesPage() {
-  const { user, isAdmin } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const { t } = useTranslation();
   const { showToast } = useToast();
   const { schedules, loading, refreshSchedules, createSchedule } = useSchedules();
@@ -119,8 +119,10 @@ export function MySchedulesPage() {
 
   const handleDuplicate = async (sched: Schedule) => {
     if (!user) return;
+    const creatorName =
+      profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
     try {
-      const cloned = await scheduleService.duplicateSchedule(sched.id, user.id, isAdmin);
+      const cloned = await scheduleService.duplicateSchedule(sched.id, user.id, creatorName);
       await refreshSchedules();
       showToast(`Đã nhân bản thành "${cloned.title}".`, 'success');
     } catch (err) {
@@ -140,16 +142,18 @@ export function MySchedulesPage() {
             {t('myPlansSubtitle')}
           </p>
         </div>
-        <PrimaryButton
-          type="button"
-          onClick={() => {
-            setEditingSchedule(null);
-            setModalOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          <span>{t('createNewPlan')}</span>
-        </PrimaryButton>
+        {user && (
+          <PrimaryButton
+            type="button"
+            onClick={() => {
+              setEditingSchedule(null);
+              setModalOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t('createNewPlan')}</span>
+          </PrimaryButton>
+        )}
       </header>
 
       {/* Toolbar */}
@@ -252,8 +256,9 @@ export function MySchedulesPage() {
                   </Link>
                   <button
                     type="button"
+                    disabled={!canEditSchedule(plan)}
                     onClick={() => handleToggleVisibility(plan)}
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium disabled:cursor-default ${
                       plan.visibility === 'public'
                         ? 'bg-[#DDE8DC] text-[#183D32] dark:bg-[#78A98C]/20 dark:text-[#78A98C]'
                         : 'border border-[#E4E5DC] bg-[#F6F5EF] text-[#747D73] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5]'
@@ -274,6 +279,11 @@ export function MySchedulesPage() {
                 <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[#747D73] dark:text-[#A3AEA5]">
                   {plan.description || 'No description provided.'}
                 </p>
+                {plan.creator_name && (
+                  <p className="mt-1.5 text-[11px] font-medium text-[#9A9F97] dark:text-[#A3AEA5]">
+                    Người tạo: <span className="text-[#202720] dark:text-[#F0F2ED]">{plan.creator_name}</span>
+                  </p>
+                )}
 
                 <div className="mt-4 space-y-2">
                   <div className="tabular-nums flex items-center justify-between text-xs text-[#747D73] dark:text-[#A3AEA5]">
@@ -342,14 +352,16 @@ export function MySchedulesPage() {
                       <Edit3 className="h-4 w-4" />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleDuplicate(plan)}
-                    className="rounded-[7px] p-1.5 text-[#747D73] transition-colors hover:bg-[#F0F1E9] hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:bg-[#233029]"
-                    title="Duplicate plan"
-                  >
-                    <CopyPlus className="h-4 w-4" />
-                  </button>
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() => handleDuplicate(plan)}
+                      className="rounded-[7px] p-1.5 text-[#747D73] transition-colors hover:bg-[#F0F1E9] hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:bg-[#233029]"
+                      title="Duplicate plan"
+                    >
+                      <CopyPlus className="h-4 w-4" />
+                    </button>
+                  )}
                   {canEditSchedule(plan) && (
                     <button
                       type="button"

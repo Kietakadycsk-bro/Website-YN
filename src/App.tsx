@@ -23,96 +23,86 @@ export function App() {
     <LanguageProvider>
       <ThemeProvider>
         <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/schedule/:slug" element={<PublicSchedulePage />} />
+          <AuthProvider>
+            <BrowserRouter>
+              <Routes>
+                {/* Auth & Standalone Public Share Routes */}
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/schedule/:slug" element={<PublicSchedulePage />} />
 
-              {/* Protected Workspace & Personal Routes */}
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
+                {/* Publicly Viewable Workspace (Read-Only for Guests, Editable by Creator/Admin) */}
+                <Route
+                  path="/dashboard"
+                  element={
                     <AppShell>
                       <DashboardPage />
                     </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/calendar"
-                element={
-                  <ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/calendar"
+                  element={
                     <AppShell>
                       <CalendarPage />
                     </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/schedules"
-                element={
-                  <ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/schedules"
+                  element={
                     <AppShell>
                       <MySchedulesPage />
                     </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/schedules/:id"
-                element={
-                  <ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/schedules/:id"
+                  element={
                     <AppShell>
                       <ScheduleDetailPage />
                     </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/insights"
-                element={
-                  <ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/insights"
+                  element={
                     <AppShell>
                       <InsightsPage />
                     </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <AppShell>
-                      <ProfilePage />
-                    </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/settings"
+                  element={
                     <AppShell>
                       <SettingsPage />
                     </AppShell>
-                  </ProtectedRoute>
-                }
-              />
+                  }
+                />
 
-              {/* Default Redirect */}
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
-  </LanguageProvider>
+                {/* Protected Personal Profile */}
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <AppShell>
+                        <ProfilePage />
+                      </AppShell>
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Default Redirect to Calendar */}
+                <Route path="*" element={<Navigate to="/calendar" replace />} />
+              </Routes>
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </LanguageProvider>
   );
 }
 

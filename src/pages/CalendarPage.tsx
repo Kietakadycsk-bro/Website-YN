@@ -8,6 +8,7 @@ import { DayView } from '@/components/calendar/DayView';
 import { CalendarSidebarPanel } from '@/components/calendar/CalendarSidebarPanel';
 import { EventModal } from '@/components/calendar/EventModal';
 import { ScheduleFormModal } from '@/components/schedule/ScheduleFormModal';
+import { useAuth } from '@/contexts/AuthContext';
 import { useEvents, type RecurrenceFrequency } from '@/hooks/useEvents';
 import { useSchedules } from '@/hooks/useSchedules';
 import { useToast } from '@/components/ui/Toast';
@@ -27,6 +28,7 @@ import {
 import { PrimaryButton } from '@/components/ui/Button';
 
 export function CalendarPage() {
+  const { user, isAdmin } = useAuth();
   const { showToast } = useToast();
   const { schedules, createSchedule } = useSchedules();
   const {
@@ -79,8 +81,24 @@ export function CalendarPage() {
     });
   }, [events, filters]);
 
+  const editableSchedules = useMemo(
+    () =>
+      user
+        ? schedules.filter((s) => isAdmin || s.user_id === user.id)
+        : [],
+    [schedules, user, isAdmin]
+  );
+
+  const canEditEvent = (ev: CalendarEvent): boolean => {
+    if (!user) return false;
+    if (isAdmin) return true;
+    const parent = schedules.find((s) => s.id === ev.schedule_id);
+    return parent?.user_id === user.id;
+  };
+
   const handleOpenCreateForDay = (dateISO: string, startTime = '09:00', endTime = '10:00') => {
     setSelectedDateISO(dateISO);
+    if (!user) return;
     setSelectedEvent(null);
     setSlotDefaults({ date: dateISO, startTime, endTime });
     setEventModalOpen(true);
@@ -224,6 +242,7 @@ export function CalendarPage() {
         onToday={handleToday}
         onCreateEvent={() => handleOpenCreateForDay(selectedDateISO || getTodayHoChiMinh())}
         onCreateSchedule={() => setScheduleModalOpen(true)}
+        canCreate={Boolean(user)}
         filters={filters}
         onFiltersChange={setFilters}
         schedules={schedules}
@@ -272,6 +291,7 @@ export function CalendarPage() {
                 <WeekView
                   anchorDate={anchorDate}
                   events={filteredEvents}
+                  canEditEvent={canEditEvent}
                   onSelectSlot={(dateISO, start, end) =>
                     handleOpenCreateForDay(dateISO, start, end)
                   }
@@ -284,6 +304,7 @@ export function CalendarPage() {
                 <DayView
                   anchorDate={anchorDate}
                   events={filteredEvents}
+                  canEditEvent={canEditEvent}
                   onSelectSlot={(dateISO, start, end) =>
                     handleOpenCreateForDay(dateISO, start, end)
                   }
@@ -294,7 +315,7 @@ export function CalendarPage() {
             </>
           )}
 
-          {!loading && !error && schedules.length === 0 && (
+          {!loading && !error && user && editableSchedules.length === 0 && (
             <div className="flex flex-col items-center justify-between gap-4 rounded-[12px] border border-dashed border-[#D4D8CE] bg-white p-5 text-center dark:border-[#303C34] dark:bg-[#1B2520] sm:flex-row sm:text-left">
               <div>
                 <p className="text-sm font-semibold text-[#202720] dark:text-[#F0F2ED]">
@@ -330,9 +351,10 @@ export function CalendarPage() {
       <EventModal
         open={eventModalOpen}
         onClose={() => setEventModalOpen(false)}
-        schedules={schedules}
+        schedules={selectedEvent ? schedules : editableSchedules}
         existingEvents={events}
         selectedEvent={selectedEvent}
+        canEdit={selectedEvent ? canEditEvent(selectedEvent) : Boolean(user)}
         initialDate={slotDefaults.date}
         initialStartTime={slotDefaults.startTime}
         initialEndTime={slotDefaults.endTime}

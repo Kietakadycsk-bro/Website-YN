@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Clock, Copy, Download, Edit3, Globe, Lock, MapPin, Printer, QrCode } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Copy, Download, Edit3, Globe, History, Lock, MapPin, Printer, QrCode, User as UserIcon } from 'lucide-react';
 import { downloadScheduleIcs } from '@/utils/icsExport';
+import { auditService } from '@/services/auditService';
 import { ShareModal } from '@/components/schedule/ShareModal';
 import { ScheduleFormModal } from '@/components/schedule/ScheduleFormModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { scheduleService } from '@/services/scheduleService';
 import { eventService } from '@/services/eventService';
-import type { CalendarEvent, Schedule } from '@/types/database';
+import type { ActivityLog, CalendarEvent, Schedule } from '@/types/database';
 import { getEventEditorialStyle, getStatusMeta } from '@/types/calendar';
 import { normalizeTimeHHMM } from '@/utils/timezone';
 import { SecondaryButton } from '@/components/ui/Button';
@@ -19,23 +20,26 @@ export function ScheduleDetailPage() {
   const { showToast } = useToast();
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
-    if (!id || !user) return;
+    if (!id) return;
     setLoading(true);
     Promise.all([
-      scheduleService.getScheduleById(id, user.id, isAdmin),
+      scheduleService.getScheduleById(id),
       eventService.listEventsBySchedule(id),
+      auditService.listLogsForSchedule(id),
     ])
-      .then(([sched, evs]) => {
+      .then(([sched, evs, logList]) => {
         setSchedule(sched);
         setEvents(evs);
+        setLogs(logList);
       })
       .finally(() => setLoading(false));
-  }, [id, user, isAdmin]);
+  }, [id]);
 
   const canEdit = Boolean(user && schedule && (schedule.user_id === user.id || isAdmin));
 
@@ -90,6 +94,11 @@ export function ScheduleDetailPage() {
               <span className="tabular-nums text-xs text-[#747D73] dark:text-[#A3AEA5]">
                 {events.length} events · {progress}% complete
               </span>
+              {schedule.creator_name && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#747D73] dark:text-[#A3AEA5]">
+                  <UserIcon className="h-3 w-3" /> {schedule.creator_name}
+                </span>
+              )}
             </div>
 
             <h1 className="font-display mt-2.5 text-[24px] font-semibold tracking-tight text-[#202720] dark:text-[#F0F2ED]">
@@ -192,6 +201,38 @@ export function ScheduleDetailPage() {
           })
         )}
       </div>
+
+      {/* Activity History */}
+      {logs.length > 0 && (
+        <section className="rounded-[12px] border border-[#E4E5DC] bg-white p-5 dark:border-[#303C34] dark:bg-[#1B2520]">
+          <h2 className="mb-3 flex items-center gap-2 font-display text-sm font-semibold text-[#202720] dark:text-[#F0F2ED]">
+            <History className="h-4 w-4 text-[#3F745B] dark:text-[#78A98C]" />
+            <span>Lịch sử thay đổi</span>
+          </h2>
+          <div className="divide-y divide-[#E4E5DC] text-xs dark:divide-[#303C34]">
+            {logs.map((log) => (
+              <div key={log.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <p className="text-[#747D73] dark:text-[#A3AEA5]">
+                  <strong className="font-semibold text-[#202720] dark:text-[#F0F2ED]">
+                    {log.actor_name}
+                  </strong>{' '}
+                  — {log.summary}
+                </p>
+                <span className="tabular-nums text-[11px] text-[#9A9F97]">
+                  {new Date(log.created_at).toLocaleString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <ShareModal
         open={shareOpen}

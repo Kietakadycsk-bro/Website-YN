@@ -5,6 +5,7 @@ import { toVietnameseError } from '@/utils/errorMessages';
 
 export interface CreateScheduleInput {
   user_id: string;
+  creator_name?: string;
   title: string;
   description?: string;
   slug?: string;
@@ -21,32 +22,27 @@ export interface UpdateScheduleInput {
 }
 
 export const scheduleService = {
-  async listMySchedules(userId: string, isAdmin = false): Promise<Schedule[]> {
-    let query = supabase
+  /**
+   * Lists all schedules visible to the current user (or anonymous guest via RLS).
+   * RLS ensures guests see only `visibility = 'public'`, owners see public + their private, admins see all.
+   */
+  async listVisibleSchedules(): Promise<Schedule[]> {
+    const { data, error } = await supabase
       .from('schedules')
       .select('*')
       .order('updated_at', { ascending: false });
 
-    if (!isAdmin) {
-      query = query.eq('user_id', userId);
-    }
-
-    const { data, error } = await query;
     if (error) throw new Error(toVietnameseError(error, 'Không thể tải danh sách lịch trình.'));
     return (data ?? []) as Schedule[];
   },
 
-  async getScheduleById(id: string, userId: string, isAdmin = false): Promise<Schedule | null> {
-    let query = supabase
+  async getScheduleById(id: string): Promise<Schedule | null> {
+    const { data, error } = await supabase
       .from('schedules')
       .select('*')
-      .eq('id', id);
+      .eq('id', id)
+      .maybeSingle();
 
-    if (!isAdmin) {
-      query = query.eq('user_id', userId);
-    }
-
-    const { data, error } = await query.maybeSingle();
     if (error) throw new Error(toVietnameseError(error, 'Không thể tải thông tin lịch trình.'));
     return data as Schedule | null;
   },
@@ -72,6 +68,7 @@ export const scheduleService = {
       .from('schedules')
       .insert({
         user_id: input.user_id,
+        creator_name: input.creator_name || null,
         title: input.title.trim(),
         description: input.description?.trim() || null,
         slug: finalSlug,
@@ -119,14 +116,15 @@ export const scheduleService = {
     if (error) throw new Error(toVietnameseError(error, 'Không thể xóa lịch trình.'));
   },
 
-  async duplicateSchedule(sourceId: string, userId: string, isAdmin = false): Promise<Schedule> {
-    const source = await this.getScheduleById(sourceId, userId, isAdmin);
+  async duplicateSchedule(sourceId: string, userId: string, creatorName?: string): Promise<Schedule> {
+    const source = await this.getScheduleById(sourceId);
     if (!source) {
       throw new Error('Không tìm thấy kế hoạch gốc hoặc bạn không có quyền sao chép.');
     }
 
     const clonedSchedule = await this.createSchedule({
       user_id: userId,
+      creator_name: creatorName,
       title: `${source.title} (Copy)`,
       description: source.description ?? undefined,
       cover_image: source.cover_image,

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { format, parseISO } from 'date-fns';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { useToast } from '@/components/ui/Toast';
@@ -17,6 +18,7 @@ export function ProfilePage() {
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
   const displayName =
@@ -163,13 +165,22 @@ export function ProfilePage() {
               <label className="mb-1.5 block text-xs font-medium text-[#202720] dark:text-[#F0F2ED]">
                 {t('newPassword')}
               </label>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-[9px] border border-[#E4E5DC] bg-white px-3.5 py-2 text-[13px] text-[#202720] outline-none focus:border-[#3F745B] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#F0F2ED] dark:focus:border-[#78A98C]"
-              />
+              <div className="relative">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-[9px] border border-[#E4E5DC] bg-white py-2 pl-3.5 pr-10 text-[13px] text-[#202720] outline-none focus:border-[#3F745B] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#F0F2ED] dark:focus:border-[#78A98C]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9F97] hover:text-[#202720] dark:hover:text-[#F0F2ED]"
+                >
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <div>
@@ -177,7 +188,7 @@ export function ProfilePage() {
                 {t('confirmPassword')}
               </label>
               <input
-                type="password"
+                type={showPass ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"

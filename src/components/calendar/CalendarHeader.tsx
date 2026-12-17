@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ChevronLeft,
   ChevronRight,
   FolderPlus,
+  LogIn,
   Plus,
   Search,
   SlidersHorizontal,
@@ -30,6 +32,7 @@ interface CalendarHeaderProps {
   onToday: () => void;
   onCreateEvent: () => void;
   onCreateSchedule: () => void;
+  canCreate?: boolean;
   filters: CalendarFilterState;
   onFiltersChange: (next: CalendarFilterState) => void;
   schedules: Schedule[];
@@ -44,6 +47,7 @@ export function CalendarHeader({
   onToday,
   onCreateEvent,
   onCreateSchedule,
+  canCreate = true,
   filters,
   onFiltersChange,
   schedules,
@@ -91,17 +95,31 @@ export function CalendarHeader({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <SecondaryButton type="button" onClick={onCreateSchedule} className="w-full sm:w-auto">
-            <FolderPlus className="h-4 w-4 text-[#3F745B] dark:text-[#78A98C]" />
-            <span className="truncate">{t('createPlan')}</span>
-          </SecondaryButton>
+        {canCreate ? (
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <SecondaryButton type="button" onClick={onCreateSchedule} className="w-full sm:w-auto">
+              <FolderPlus className="h-4 w-4 text-[#3F745B] dark:text-[#78A98C]" />
+              <span className="truncate">{t('createPlan')}</span>
+            </SecondaryButton>
 
-          <PrimaryButton type="button" onClick={onCreateEvent} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            <span className="truncate">{t('createEvent')}</span>
-          </PrimaryButton>
-        </div>
+            <PrimaryButton type="button" onClick={onCreateEvent} className="w-full sm:w-auto">
+              <Plus className="h-4 w-4" />
+              <span className="truncate">{t('createEvent')}</span>
+            </PrimaryButton>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="rounded-full border border-[#E4E5DC] bg-white px-3 py-1.5 text-xs font-medium text-[#747D73] dark:border-[#303C34] dark:bg-[#1B2520] dark:text-[#A3AEA5]">
+              {lang === 'vi' ? 'Chế độ chỉ xem' : lang === 'ko' ? '읽기 전용' : 'View Only'}
+            </span>
+            <Link to="/login">
+              <PrimaryButton type="button">
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{t('signInBtn')}</span>
+              </PrimaryButton>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Unified Toolbar */}

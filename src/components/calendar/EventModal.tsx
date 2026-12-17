@@ -16,10 +16,12 @@ import {
   Repeat,
   Trash2,
   Upload,
+  User as UserIcon,
+  History,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { TimePicker } from '@/components/ui/TimePicker';
-import type { CalendarEvent, EventStatus, Schedule } from '@/types/database';
+import type { ActivityLog, CalendarEvent, EventStatus, Schedule } from '@/types/database';
 import {
   CATEGORY_OPTIONS,
   STATUS_OPTIONS,
@@ -31,6 +33,7 @@ import { findConflictingEvents } from '@/utils/conflict';
 import type { RecurrenceFrequency } from '@/hooks/useEvents';
 import { validateEventForm, type ValidationErrors } from '@/utils/validation';
 import { storageService } from '@/services/storageService';
+import { auditService } from '@/services/auditService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import type { TranslationKey } from '@/i18n/translations';
@@ -42,6 +45,7 @@ interface EventModalProps {
   schedules: Schedule[];
   existingEvents?: CalendarEvent[];
   selectedEvent: CalendarEvent | null;
+  canEdit?: boolean;
   initialDate?: string;
   initialStartTime?: string;
   initialEndTime?: string;
@@ -90,6 +94,7 @@ export function EventModal({
   schedules,
   existingEvents = [],
   selectedEvent,
+  canEdit = true,
   initialDate,
   initialStartTime,
   initialEndTime,
@@ -113,6 +118,7 @@ export function EventModal({
   const [recurrenceFreq, setRecurrenceFreq] = useState<RecurrenceFrequency>('none');
   const [occurrences, setOccurrences] = useState<number>(4);
   const [hasDraft, setHasDraft] = useState(false);
+  const [eventLogs, setEventLogs] = useState<ActivityLog[]>([]);
   const wasOpenRef = useRef(false);
 
   const [form, setForm] = useState<EventFormValues>({
@@ -147,6 +153,7 @@ export function EventModal({
       setMode('view');
       setHasDraft(false);
       setCurrentStatus(selectedEvent.status);
+      auditService.listLogsForEvent(selectedEvent.id).then(setEventLogs);
       setForm({
         schedule_id: selectedEvent.schedule_id,
         title: selectedEvent.title,
@@ -411,6 +418,12 @@ export function EventModal({
                 <FolderKanban className="h-3.5 w-3.5 text-slate-400" />
                 {scheduleName}
               </span>
+              {selectedEvent.creator_name && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E5DC] bg-[#F6F5EF] px-2.5 py-1 text-xs font-medium text-[#747D73] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5]">
+                  <UserIcon className="h-3 w-3" />
+                  {selectedEvent.creator_name}
+                </span>
+              )}
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
                   (selectedEvent.visibility ?? 'public') === 'public'
@@ -453,9 +466,9 @@ export function EventModal({
                   <button
                     key={opt.value}
                     type="button"
-                    disabled={statusUpdating}
+                    disabled={statusUpdating || !canEdit}
                     onClick={() => handleQuickStatus(opt.value)}
-                    className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2.5 py-2 text-xs font-medium transition-colors ${
+                    className={`flex items-center justify-center gap-1.5 rounded-[9px] border px-2.5 py-2 text-xs font-medium transition-colors disabled:cursor-default ${
                       isActive
                         ? 'border-[#183D32] bg-[#183D32] text-white dark:border-[#78A98C] dark:bg-[#78A98C] dark:text-[#121915]'
                         : 'border-[#E4E5DC] bg-white text-[#747D73] hover:border-[#D4D8CE] hover:bg-[#F6F5EF] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:bg-[#233029]'
@@ -540,49 +553,80 @@ export function EventModal({
             )}
           </div>
 
-          {/* Footer Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-            {confirmDelete ? (
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                  {t('confirmDeleteEvent')}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={submitting}
-                  className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
-                >
-                  {submitting ? '...' : t('deleteNow')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  {t('cancel')}
-                </button>
+          {/* Activity History */}
+          {eventLogs.length > 0 && (
+            <div className="rounded-2xl border border-[#E4E5DC] bg-[#F6F5EF]/60 p-4 dark:border-[#303C34] dark:bg-[#121915]/50">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9A9F97]">
+                <History className="h-3.5 w-3.5" />
+                <span>Lịch sử thay đổi</span>
+              </p>
+              <div className="max-h-32 space-y-1.5 overflow-y-auto text-xs">
+                {eventLogs.map((log) => (
+                  <div key={log.id} className="flex items-start justify-between gap-2 text-[#747D73] dark:text-[#A3AEA5]">
+                    <span>
+                      <strong className="font-medium text-[#202720] dark:text-[#F0F2ED]">{log.actor_name}:</strong>{' '}
+                      {log.summary}
+                    </span>
+                    <span className="tabular-nums shrink-0 text-[10px]">
+                      {new Date(log.created_at).toLocaleString('vi-VN', {
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ) : (
+            </div>
+          )}
+
+          {/* Footer Actions */}
+          {canEdit && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              {confirmDelete ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {t('confirmDeleteEvent')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={submitting}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                  >
+                    {submitting ? '...' : t('deleteNow')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                  >
+                    {t('cancel')}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{t('deleteEvent')}</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                onClick={() => setMode('edit')}
+                className="inline-flex items-center gap-1.5 rounded-[9px] bg-[#183D32] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#244F40] dark:bg-[#78A98C] dark:text-[#121915] dark:hover:bg-[#8AB89D]"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{t('deleteEvent')}</span>
+                <Edit3 className="h-3.5 w-3.5" />
+                <span>{t('editEvent')}</span>
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setMode('edit')}
-              className="inline-flex items-center gap-1.5 rounded-[9px] bg-[#183D32] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#244F40] dark:bg-[#78A98C] dark:text-[#121915] dark:hover:bg-[#8AB89D]"
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-              <span>{t('editEvent')}</span>
-            </button>
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
