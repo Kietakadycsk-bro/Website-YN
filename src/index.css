@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    @apply bg-[#F6F5EF] text-[#202720] transition-colors duration-200 dark:bg-[#121915] dark:text-[#F0F2ED];
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-[#D4D8CE] dark:bg-[#303C34];
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-[#9A9F97] dark:bg-[#747D73];
+}
+
+@media print {
+  aside,
+  nav,
+  header .print-hidden,
+  .print-hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #202720 !important;
+  }
+}
