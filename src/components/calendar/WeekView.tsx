@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { format } from 'date-fns';
-import { GripVertical, MapPin } from 'lucide-react';
+import { GripVertical, MapPin, Plus } from 'lucide-react';
 import type { CalendarEvent } from '@/types/database';
 import { getEventEditorialStyle } from '@/types/calendar';
+import { useTranslation } from '@/contexts/LanguageContext';
+import { getDateFnsLocale, type TranslationKey } from '@/i18n/translations';
 import {
   formatDateISO,
   getNowMinutesHoChiMinh,
@@ -92,10 +94,31 @@ export function WeekView({
   onSelectEvent,
   onMoveEvent,
 }: WeekViewProps) {
+  const { lang, t } = useTranslation();
+  const locale = getDateFnsLocale(lang);
   const scrollRef = useRef<HTMLDivElement>(null);
   const days = useMemo(() => getWeekDays(anchorDate), [anchorDate]);
   const todayISO = getTodayHoChiMinh();
   const nowMinutes = getNowMinutesHoChiMinh();
+  const [mobileDayISO, setMobileDayISO] = useState<string>(() => {
+    const dayISOs = getWeekDays(anchorDate).map((d) => formatDateISO(d));
+    return dayISOs.includes(todayISO) ? todayISO : dayISOs[0];
+  });
+
+  useEffect(() => {
+    const dayISOs = days.map((d) => formatDateISO(d));
+    if (!dayISOs.includes(mobileDayISO)) {
+      setMobileDayISO(dayISOs.includes(todayISO) ? todayISO : dayISOs[0]);
+    }
+  }, [days, mobileDayISO, todayISO]);
+
+  const mobileDayEvents = useMemo(
+    () =>
+      events
+        .filter((ev) => ev.event_date === mobileDayISO)
+        .sort((a, b) => a.start_time.localeCompare(b.start_time)),
+    [events, mobileDayISO]
+  );
 
   const [draggingEvent, setDraggingEvent] = useState<{
     event: CalendarEvent;
@@ -217,7 +240,105 @@ export function WeekView({
   };
 
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[#E4E5DC] bg-white dark:border-[#303C34] dark:bg-[#1B2520]">
+    <div>
+      {/* MOBILE (< md): 7-Day Strip + Clean Vertical Agenda (No Horizontal Scroll) */}
+      <div className="overflow-hidden rounded-[12px] border border-[#E4E5DC] bg-white dark:border-[#303C34] dark:bg-[#1B2520] md:hidden">
+        <div className="grid grid-cols-7 border-b border-[#E4E5DC] bg-[#F0F1E9]/70 p-1.5 dark:border-[#303C34] dark:bg-[#233029]/60">
+          {days.map((day) => {
+            const iso = formatDateISO(day);
+            const active = iso === mobileDayISO;
+            const isToday = iso === todayISO;
+            const hasEvents = events.some((e) => e.event_date === iso);
+
+            return (
+              <button
+                key={iso}
+                type="button"
+                onClick={() => setMobileDayISO(iso)}
+                className={`flex flex-col items-center rounded-[8px] py-1.5 transition-colors ${
+                  active
+                    ? 'bg-white text-[#183D32] ring-1 ring-[#E4E5DC] dark:bg-[#1B2520] dark:text-[#78A98C] dark:ring-[#303C34]'
+                    : 'text-[#747D73] dark:text-[#A3AEA5]'
+                }`}
+              >
+                <span className="text-[10px] font-semibold uppercase">
+                  {format(day, 'EEE', { locale })}
+                </span>
+                <span
+                  className={`tabular-nums mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                    isToday ? 'bg-[#183D32] text-white dark:bg-[#78A98C] dark:text-[#121915]' : ''
+                  }`}
+                >
+                  {format(day, 'dd')}
+                </span>
+                <span
+                  className={`mt-0.5 h-1 w-1 rounded-full ${
+                    hasEvents ? 'bg-[#3F745B] dark:bg-[#78A98C]' : 'bg-transparent'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="p-3.5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-semibold text-[#747D73] dark:text-[#A3AEA5]">
+              {mobileDayISO}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectSlot(mobileDayISO, '09:00', '10:00')}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#DDE8DC]/60 px-2.5 py-1 text-[11px] font-semibold text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]"
+            >
+              <Plus className="h-3 w-3" />
+              <span>{t('createEvent')}</span>
+            </button>
+          </div>
+
+          {mobileDayEvents.length === 0 ? (
+            <p className="py-6 text-center text-xs text-[#9A9F97] dark:text-[#A3AEA5]">
+              {t('noEventsToday')}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {mobileDayEvents.map((ev) => {
+                const style = getEventEditorialStyle(ev.color, ev.category);
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => onSelectEvent(ev)}
+                    style={{
+                      backgroundColor: `${style.accent}16`,
+                      borderColor: `${style.accent}35`,
+                      borderLeft: `3.5px solid ${style.accent}`,
+                    }}
+                    className="w-full rounded-[9px] border p-3 text-left"
+                  >
+                    <p className="tabular-nums text-[11px] font-medium text-[#747D73] dark:text-[#A3AEA5]">
+                      {normalizeTimeHHMM(ev.start_time)} – {normalizeTimeHHMM(ev.end_time)} ·{' '}
+                      {t(`cat_${ev.category}` as TranslationKey)}
+                    </p>
+                    <p className="mt-0.5 text-[13.5px] font-semibold text-[#202720] dark:text-[#F0F2ED]">
+                      {ev.title}
+                    </p>
+                    {ev.location && (
+                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#747D73] dark:text-[#A3AEA5]">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{ev.location}</span>
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* DESKTOP & TABLET (>= md): Full 7-Column Drag & Drop Grid */}
+      <div className="hidden overflow-hidden rounded-[12px] border border-[#E4E5DC] bg-white dark:border-[#303C34] dark:bg-[#1B2520] md:block">
       {/* Week Header */}
       <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[#E4E5DC] bg-[#F0F1E9]/70 dark:border-[#303C34] dark:bg-[#233029]/60">
         <div className="flex items-center justify-center border-r border-[#E4E5DC] py-2.5 text-[10px] font-semibold tracking-wider text-[#9A9F97] dark:border-[#303C34] dark:text-[#A3AEA5]">
@@ -404,6 +525,7 @@ export function WeekView({
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );

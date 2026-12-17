@@ -262,6 +262,7 @@ export function CalendarPage() {
                   selectedDateISO={selectedDateISO}
                   events={filteredEvents}
                   onSelectDay={(dateISO) => handleOpenCreateForDay(dateISO)}
+                  onSelectDateOnly={(dateISO) => setSelectedDateISO(dateISO)}
                   onSelectEvent={handleOpenEventDetail}
                   onShowMoreDay={handleShowMoreDay}
                 />

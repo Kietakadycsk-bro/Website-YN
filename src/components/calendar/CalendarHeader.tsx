@@ -91,15 +91,15 @@ export function CalendarHeader({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <SecondaryButton type="button" onClick={onCreateSchedule}>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <SecondaryButton type="button" onClick={onCreateSchedule} className="w-full sm:w-auto">
             <FolderPlus className="h-4 w-4 text-[#3F745B] dark:text-[#78A98C]" />
-            <span>{t('createPlan')}</span>
+            <span className="truncate">{t('createPlan')}</span>
           </SecondaryButton>
 
-          <PrimaryButton type="button" onClick={onCreateEvent}>
+          <PrimaryButton type="button" onClick={onCreateEvent} className="w-full sm:w-auto">
             <Plus className="h-4 w-4" />
-            <span>{t('createEvent')}</span>
+            <span className="truncate">{t('createEvent')}</span>
           </PrimaryButton>
         </div>
       </div>
@@ -138,7 +138,7 @@ export function CalendarHeader({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setShowFilters((s) => !s)}
@@ -156,7 +156,7 @@ export function CalendarHeader({
           </button>
 
           {/* Segmented Control */}
-          <div className="inline-flex rounded-[8px] border border-[#E4E5DC] bg-[#F6F5EF] p-0.5 dark:border-[#303C34] dark:bg-[#121915]">
+          <div className="grid flex-1 grid-cols-3 rounded-[8px] border border-[#E4E5DC] bg-[#F6F5EF] p-0.5 dark:border-[#303C34] dark:bg-[#121915] sm:inline-flex sm:flex-initial">
             {viewTabs.map((tab) => {
               const active = viewMode === tab.id;
               return (

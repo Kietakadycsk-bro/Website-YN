@@ -264,7 +264,7 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F6F5EF] dark:bg-[#121915]">
+    <div className="flex min-h-screen overflow-x-hidden bg-[#F6F5EF] dark:bg-[#121915]">
       {/* Desktop & Tablet Fixed Sidebar */}
       <aside
         className={`hidden shrink-0 border-r border-[#E4E5DC] bg-white transition-[width] duration-200 dark:border-[#303C34] dark:bg-[#1B2520] md:block ${
@@ -296,7 +296,7 @@ export function AppShell({ children }: AppShellProps) {
       )}
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
         {/* Mobile Topbar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E4E5DC] bg-white/95 px-4 backdrop-blur-sm dark:border-[#303C34] dark:bg-[#1B2520]/95 md:hidden">
           <div className="flex items-center gap-2.5">
@@ -312,18 +312,28 @@ export function AppShell({ children }: AppShellProps) {
               Lịch trình của tôi
             </span>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="rounded-lg p-2 text-[#202720] hover:bg-[#F0F1E9] dark:text-[#F0F2ED] dark:hover:bg-[#233029]"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-[#B69A69]" />
-            ) : (
-              <Moon className="h-4 w-4 text-[#183D32]" />
-            )}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="rounded-lg p-2 text-[#202720] hover:bg-[#F0F1E9] dark:text-[#F0F2ED] dark:hover:bg-[#233029]"
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-lg p-2 text-[#202720] hover:bg-[#F0F1E9] dark:text-[#F0F2ED] dark:hover:bg-[#233029]"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-[#B69A69]" />
+              ) : (
+                <Moon className="h-4 w-4 text-[#183D32]" />
+              )}
+            </button>
+          </div>
         </header>
 
         {!isSupabaseConfigured && (

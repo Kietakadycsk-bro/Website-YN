@@ -795,7 +795,7 @@ export function EventModal({
                     ? '일정 공개 범위'
                     : 'Time Slot Visibility'}
               </label>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setForm({ ...form, visibility: 'public' })}
