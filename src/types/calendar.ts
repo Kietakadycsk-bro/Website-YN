@@ -1,6 +1,6 @@
 import type { EventStatus, EventVisibility, PriorityLevel } from './database';
 
-export type CalendarViewMode = 'day' | 'week' | 'month' | 'agenda';
+export type CalendarViewMode = 'day' | 'week' | 'month' | 'year' | 'agenda';
 
 export interface EventFormValues {
   schedule_id: string;

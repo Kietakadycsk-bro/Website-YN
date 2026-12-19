@@ -42,7 +42,8 @@ const VIEW_TABS: Array<{ id: CalendarViewMode; label: string }> = [
   { id: 'day', label: 'Ngày' },
   { id: 'week', label: 'Tuần' },
   { id: 'month', label: 'Tháng' },
-  { id: 'agenda', label: 'Agenda' },
+  { id: 'year', label: 'Năm' },
+  { id: 'agenda', label: 'Danh sách' },
 ];
 
 export function CalendarHeader({
@@ -70,6 +71,9 @@ export function CalendarHeader({
   const [showFilters, setShowFilters] = useState(hasActiveFilters);
 
   const getPeriodTitle = () => {
+    if (viewMode === 'year') {
+      return `Năm ${anchorDate.getFullYear()}`;
+    }
     if (viewMode === 'month') {
       const raw = format(anchorDate, 'MMMM yyyy', { locale: vi });
       return raw.charAt(0).toUpperCase() + raw.slice(1);
@@ -172,8 +176,8 @@ export function CalendarHeader({
             )}
           </button>
 
-          {/* 4-Mode Segmented Control: Day | Week | Month | Agenda */}
-          <div className="grid flex-1 grid-cols-4 rounded-lg border border-[#E5E8EF] bg-[#F7F8FA] p-0.5 dark:border-[#2B3748] dark:bg-[#0F1722] sm:inline-flex sm:flex-initial">
+          {/* 5-Mode Segmented Control: Ngày | Tuần | Tháng | Năm | Danh sách */}
+          <div className="grid flex-1 grid-cols-5 rounded-lg border border-[#E5E8EF] bg-[#F7F8FA] p-0.5 dark:border-[#2B3748] dark:bg-[#0F1722] sm:inline-flex sm:flex-initial">
             {VIEW_TABS.map((tab) => {
               const active = viewMode === tab.id;
               return (

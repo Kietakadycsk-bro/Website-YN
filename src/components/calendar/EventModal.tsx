@@ -83,11 +83,11 @@ function formatVietnameseDate(dateISO: string): string {
 const EVENT_DRAFT_KEY = 'chronolux-event-draft';
 
 const COLOR_SWATCHES = [
-  '#183D32', // Forest Green
-  '#3F745B', // Emerald
-  '#B69A69', // Muted Gold
-  '#597A91', // Slate Info
-  '#B85D55', // Terracotta
+  { hex: '#183153', label: 'Xanh Navy' },
+  { hex: '#2563EB', label: 'Xanh Dương' },
+  { hex: '#10B981', label: 'Xanh Ngọc' },
+  { hex: '#D97706', label: 'Vàng Cam' },
+  { hex: '#E11D48', label: 'Đỏ Hồng' },
 ];
 
 export function EventModal({
@@ -1009,21 +1009,30 @@ export function EventModal({
 
             <div className="sm:col-span-2">
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Màu sắc nhận diện
+                Màu sắc ô lịch (5 màu lựa chọn theo việc)
               </label>
               <div className="flex flex-wrap items-center gap-2">
-                {COLOR_SWATCHES.map((swatch) => (
-                  <button
-                    key={swatch}
-                    type="button"
-                    onClick={() => setForm({ ...form, color: swatch })}
-                    className={`h-7 w-7 rounded-full transition-transform ${
-                      form.color === swatch ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-900' : ''
-                    }`}
-                    style={{ backgroundColor: swatch }}
-                    aria-label={`Chọn màu ${swatch}`}
-                  />
-                ))}
+                {COLOR_SWATCHES.map((swatch) => {
+                  const active = form.color.toLowerCase() === swatch.hex.toLowerCase();
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      onClick={() => setForm({ ...form, color: swatch.hex })}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                        active
+                          ? 'border-[#183153] bg-[#183153]/10 text-[#183153] ring-1 ring-[#183153] dark:border-white dark:bg-white/10 dark:text-white dark:ring-white'
+                          : 'border-[#E2E6EE] bg-white text-[#202B3C] hover:bg-[#F7F8FA] dark:border-[#243247] dark:bg-[#162030] dark:text-[#EEF2F7]'
+                      }`}
+                    >
+                      <span
+                        className="h-3.5 w-3.5 rounded-full"
+                        style={{ backgroundColor: swatch.hex }}
+                      />
+                      <span>{swatch.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

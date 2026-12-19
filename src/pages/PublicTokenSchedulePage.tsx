@@ -16,6 +16,7 @@ import { shareService, type SharedSchedulePayload } from '@/services/shareServic
 import { MonthView } from '@/components/calendar/MonthView';
 import { WeekView } from '@/components/calendar/WeekView';
 import { DayView } from '@/components/calendar/DayView';
+import { YearView } from '@/components/calendar/YearView';
 import { AgendaView } from '@/components/calendar/AgendaView';
 import { Modal } from '@/components/ui/Modal';
 import type { CalendarEvent } from '@/types/database';
@@ -63,6 +64,9 @@ export function PublicTokenSchedulePage() {
   }, [token]);
 
   const titleDate = useMemo(() => {
+    if (viewMode === 'year') {
+      return `Năm ${anchorDate.getFullYear()}`;
+    }
     if (viewMode === 'month') {
       const raw = format(anchorDate, 'MMMM yyyy', { locale: vi });
       return raw.charAt(0).toUpperCase() + raw.slice(1);
@@ -132,7 +136,7 @@ export function PublicTokenSchedulePage() {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#A8DCC8]/30 px-3 py-1 text-[11px] font-semibold text-[#183153] dark:bg-[#1F4A3D] dark:text-[#A8DCC8]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Read-only</span>
+              <span>Chỉ xem</span>
             </span>
             <Link
               to="/login"
@@ -182,6 +186,7 @@ export function PublicTokenSchedulePage() {
             {(
               [
                 { id: 'month', label: 'Tháng' },
+                { id: 'year', label: 'Năm' },
                 { id: 'week', label: 'Tuần' },
                 { id: 'day', label: 'Ngày' },
                 { id: 'agenda', label: 'Danh sách' },
@@ -238,6 +243,22 @@ export function PublicTokenSchedulePage() {
             canEditEvent={() => false}
             onSelectSlot={() => {}}
             onSelectEvent={setSelectedEvent}
+          />
+        )}
+
+        {viewMode === 'year' && (
+          <YearView
+            anchorDate={anchorDate}
+            events={payload.events}
+            onSelectMonth={(monthDate) => {
+              setAnchorDate(monthDate);
+              setViewMode('month');
+            }}
+            onSelectDay={(dayDate, dateISO) => {
+              setAnchorDate(dayDate);
+              setSelectedDateISO(dateISO);
+              setViewMode('day');
+            }}
           />
         )}
 

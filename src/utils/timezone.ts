@@ -2,6 +2,7 @@ import {
   addDays,
   addMonths,
   addWeeks,
+  addYears,
   endOfMonth,
   endOfWeek,
   format,
@@ -89,9 +90,10 @@ export function getWeekDays(anchorDate: Date, weekStartsOn: 0 | 1 = 1): Date[] {
 
 export function shiftDateByView(
   anchorDate: Date,
-  view: 'month' | 'week' | 'day' | 'agenda',
+  view: 'year' | 'month' | 'week' | 'day' | 'agenda',
   direction: -1 | 1
 ): Date {
+  if (view === 'year') return addYears(anchorDate, direction);
   if (view === 'month') return addMonths(anchorDate, direction);
   if (view === 'week' || view === 'agenda') return addWeeks(anchorDate, direction);
   return addDays(anchorDate, direction);

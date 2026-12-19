@@ -30,30 +30,30 @@ interface AppShellProps {
 }
 
 const SIDEBAR_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { to: '/categories', label: 'Categories', icon: Tag },
-  { to: '/shared', label: 'Shared Schedule', icon: Share2 },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+  { to: '/calendar', label: 'Lịch trình', icon: CalendarDays },
+  { to: '/tasks', label: 'Công việc', icon: CheckSquare },
+  { to: '/categories', label: 'Danh mục', icon: Tag },
+  { to: '/shared', label: 'Chia sẻ lịch', icon: Share2 },
+  { to: '/settings', label: 'Cài đặt', icon: Settings },
 ];
 
 const MOBILE_BOTTOM_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { to: '/shared', label: 'Shared', icon: Share2 },
+  { to: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+  { to: '/calendar', label: 'Lịch', icon: CalendarDays },
+  { to: '/tasks', label: 'Công việc', icon: CheckSquare },
+  { to: '/shared', label: 'Chia sẻ', icon: Share2 },
 ];
 
 function getPageTitle(pathname: string): string {
-  if (pathname.startsWith('/dashboard')) return 'Dashboard';
-  if (pathname.startsWith('/calendar')) return 'Calendar';
-  if (pathname.startsWith('/tasks')) return 'Tasks';
-  if (pathname.startsWith('/categories')) return 'Categories';
-  if (pathname.startsWith('/shared') || pathname.startsWith('/schedules')) return 'Shared Schedule';
-  if (pathname.startsWith('/insights')) return 'Insights';
-  if (pathname.startsWith('/settings')) return 'Settings';
-  if (pathname.startsWith('/profile')) return 'Profile';
+  if (pathname.startsWith('/dashboard')) return 'Tổng quan';
+  if (pathname.startsWith('/calendar')) return 'Lịch trình';
+  if (pathname.startsWith('/tasks')) return 'Công việc';
+  if (pathname.startsWith('/categories')) return 'Danh mục';
+  if (pathname.startsWith('/shared') || pathname.startsWith('/schedules')) return 'Chia sẻ lịch trình';
+  if (pathname.startsWith('/insights')) return 'Thống kê';
+  if (pathname.startsWith('/settings')) return 'Cài đặt';
+  if (pathname.startsWith('/profile')) return 'Hồ sơ cá nhân';
   return 'Lịch trình của tôi';
 }
 

@@ -205,6 +205,10 @@ export function MonthView({
             const dayEvents = eventsByDate.get(dateISO) ?? [];
             const visibleEvents = dayEvents.slice(0, 3);
             const hiddenCount = dayEvents.length - visibleEvents.length;
+            const primaryStyle =
+              dayEvents.length > 0
+                ? getEventEditorialStyle(dayEvents[0].color, dayEvents[0].category)
+                : null;
 
             return (
               <div
@@ -217,12 +221,22 @@ export function MonthView({
                     onSelectDay(dateISO);
                   }
                 }}
+                style={
+                  primaryStyle
+                    ? {
+                        backgroundColor: `${primaryStyle.accent}24`,
+                        boxShadow: `inset 0 0 0 1px ${primaryStyle.accent}4D`,
+                      }
+                    : undefined
+                }
                 className={`group relative min-h-[118px] cursor-pointer p-2 transition-colors duration-150 ${
-                  isSelected && !isToday
-                    ? 'bg-[#DDE8DC]/35 dark:bg-[#233029]/80'
-                    : inCurrentMonth
-                      ? 'bg-white hover:bg-[#F6F5EF]/70 dark:bg-[#1B2520] dark:hover:bg-[#233029]/45'
-                      : 'bg-[#F6F5EF]/65 text-[#9A9F97] hover:bg-[#F0F1E9]/70 dark:bg-[#121915]/70 dark:text-[#A3AEA5]/45 dark:hover:bg-[#1B2520]'
+                  primaryStyle
+                    ? 'hover:brightness-95 dark:hover:brightness-110'
+                    : isSelected && !isToday
+                      ? 'bg-[#DDE8DC]/35 dark:bg-[#233029]/80'
+                      : inCurrentMonth
+                        ? 'bg-white hover:bg-[#F6F5EF]/70 dark:bg-[#1B2520] dark:hover:bg-[#233029]/45'
+                        : 'bg-[#F6F5EF]/65 text-[#9A9F97] hover:bg-[#F0F1E9]/70 dark:bg-[#121915]/70 dark:text-[#A3AEA5]/45 dark:hover:bg-[#1B2520]'
                 }`}
               >
                 <div className="mb-1.5 flex items-center justify-between">

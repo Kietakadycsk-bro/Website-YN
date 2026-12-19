@@ -6,6 +6,7 @@ import { CalendarHeader } from '@/components/calendar/CalendarHeader';
 import { MonthView } from '@/components/calendar/MonthView';
 import { WeekView } from '@/components/calendar/WeekView';
 import { DayView } from '@/components/calendar/DayView';
+import { YearView } from '@/components/calendar/YearView';
 import { AgendaView } from '@/components/calendar/AgendaView';
 import { CalendarSidebarPanel } from '@/components/calendar/CalendarSidebarPanel';
 import { EventModal } from '@/components/calendar/EventModal';
@@ -340,6 +341,22 @@ export function CalendarPage() {
                   }
                   onSelectEvent={handleOpenEventDetail}
                   onToggleComplete={handleToggleComplete}
+                />
+              )}
+
+              {viewMode === 'year' && (
+                <YearView
+                  anchorDate={anchorDate}
+                  events={filteredEvents}
+                  onSelectMonth={(monthDate) => {
+                    setAnchorDate(monthDate);
+                    setViewMode('month');
+                  }}
+                  onSelectDay={(dayDate, dateISO) => {
+                    setAnchorDate(dayDate);
+                    setSelectedDateISO(dateISO);
+                    setViewMode('day');
+                  }}
                 />
               )}
 
