@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { format, isSameMonth, parseISO } from 'date-fns';
-import { MapPin, Plus } from 'lucide-react';
+import { Clock, MapPin, Plus } from 'lucide-react';
 import type { CalendarEvent } from '@/types/database';
-import { getEventEditorialStyle } from '@/types/calendar';
+import { getCategoryMeta, getEventEditorialStyle, getStatusMeta } from '@/types/calendar';
+import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { usePreferences } from '@/contexts/PreferencesContext';
 import { getDateFnsLocale, type TranslationKey } from '@/i18n/translations';
@@ -41,6 +42,7 @@ export function MonthView({
     [anchorDate, weekStartsOn, locale]
   );
   const todayISO = getTodayHoChiMinh();
+  const [dayTableISO, setDayTableISO] = useState<string | null>(null);
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
@@ -207,7 +209,14 @@ export function MonthView({
             return (
               <div
                 key={dateISO}
-                onClick={() => onSelectDay(dateISO)}
+                onClick={() => {
+                  onSelectDateOnly?.(dateISO);
+                  if (dayEvents.length > 0) {
+                    setDayTableISO(dateISO);
+                  } else {
+                    onSelectDay(dateISO);
+                  }
+                }}
                 className={`group relative min-h-[118px] cursor-pointer p-2 transition-colors duration-150 ${
                   isSelected && !isToday
                     ? 'bg-[#DDE8DC]/35 dark:bg-[#233029]/80'
@@ -231,9 +240,17 @@ export function MonthView({
                     {day.getDate()}
                   </span>
 
-                  <span className="rounded p-0.5 text-[#9A9F97] opacity-0 transition-opacity group-hover:opacity-100 hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:text-[#F0F2ED]">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectDay(dateISO);
+                    }}
+                    title={t('createEvent')}
+                    className="rounded p-0.5 text-[#9A9F97] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-[#E2E6EE]/60 hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:text-[#F0F2ED]"
+                  >
                     <Plus className="h-3 w-3" />
-                  </span>
+                  </button>
                 </div>
 
                 <div className="space-y-1">
@@ -293,6 +310,125 @@ export function MonthView({
           })}
         </div>
       </div>
+
+      {/* 2-Column Day Table Modal (1 bên là ngày, 1 bên là list công việc đã note) */}
+      <Modal
+        open={Boolean(dayTableISO)}
+        onClose={() => setDayTableISO(null)}
+        title="Chi tiết lịch trong ngày"
+        maxWidthClass="max-w-2xl"
+      >
+        {dayTableISO && (() => {
+          const dayObj = parseISO(dayTableISO);
+          const dayList = eventsByDate.get(dayTableISO) ?? [];
+          const weekdayText = format(dayObj, 'EEEE', { locale });
+          const fullDateText = format(dayObj, 'dd/MM/yyyy');
+
+          return (
+            <div className="overflow-hidden rounded-[12px] border border-[#E2E6EE] bg-white dark:border-[#243247] dark:bg-[#162030]">
+              <div className="grid divide-y divide-[#E2E6EE] dark:divide-[#243247] sm:grid-cols-[200px_1fr] sm:divide-x sm:divide-y-0">
+                {/* Cột trái: Thông tin ngày */}
+                <div className="flex flex-col justify-between bg-[#F7F8FA] p-5 dark:bg-[#0D1521]">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4F83CC]">
+                      {weekdayText}
+                    </p>
+                    <p className="tabular-nums font-display mt-1 text-4xl font-bold text-[#183153] dark:text-[#7FA8DF]">
+                      {dayObj.getDate()}
+                    </p>
+                    <p className="tabular-nums mt-1 text-xs font-medium text-[#7B8494] dark:text-[#94A3B8]">
+                      {fullDateText}
+                    </p>
+                    <div className="mt-4 inline-flex items-center rounded-full bg-[#A8DCC8]/30 px-2.5 py-1 text-[11px] font-semibold text-[#183153] dark:bg-[#1F4A3D] dark:text-[#A8DCC8]">
+                      {dayList.length} công việc đã note
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetISO = dayTableISO;
+                      setDayTableISO(null);
+                      onSelectDay(targetISO);
+                    }}
+                    className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-[9px] bg-[#183153] px-3 py-2 text-xs font-medium text-white transition hover:bg-[#1F3F6B] dark:bg-[#4F83CC] dark:hover:bg-[#3B6DB3]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{t('createEvent')}</span>
+                  </button>
+                </div>
+
+                {/* Cột phải: Danh sách công việc đã note */}
+                <div className="divide-y divide-[#E2E6EE] dark:divide-[#243247]">
+                  <div className="grid grid-cols-[120px_1fr] bg-[#F7F8FA]/60 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#7B8494] dark:bg-[#0D1521]/40 dark:text-[#94A3B8]">
+                    <span>Thời gian</span>
+                    <span>Công việc đã note</span>
+                  </div>
+                  <div className="max-h-[360px] divide-y divide-[#E2E6EE] overflow-y-auto dark:divide-[#243247]">
+                    {dayList.map((ev) => {
+                      const style = getEventEditorialStyle(ev.color, ev.category);
+                      const catMeta = getCategoryMeta(ev.category);
+                      const statusMeta = getStatusMeta(ev.status);
+                      const isCancelled = ev.status === 'cancelled';
+
+                      return (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          onClick={() => {
+                            setDayTableISO(null);
+                            onSelectEvent(ev);
+                          }}
+                          className={`grid w-full grid-cols-[120px_1fr] items-start gap-2 px-4 py-3 text-left transition hover:bg-[#F7F8FA] dark:hover:bg-[#1E2B40]/60 ${
+                            isCancelled ? 'opacity-55' : ''
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 pt-0.5 text-xs font-medium text-[#202B3C] dark:text-[#EEF2F7]">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-[#4F83CC]" />
+                            <span className="tabular-nums">
+                              {ev.is_all_day
+                                ? 'Cả ngày'
+                                : `${formatTimeDisplay(ev.start_time)} - ${formatTimeDisplay(ev.end_time)}`}
+                            </span>
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: style.accent }}
+                              />
+                              <span
+                                className={`truncate text-sm font-semibold text-[#202B3C] dark:text-[#EEF2F7] ${
+                                  isCancelled ? 'line-through' : ''
+                                }`}
+                              >
+                                {ev.title}
+                              </span>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#7B8494] dark:text-[#94A3B8]">
+                              <span className="rounded bg-[#F7F8FA] px-1.5 py-0.5 font-medium dark:bg-[#0D1521]">
+                                {t(`cat_${ev.category}` as TranslationKey) || catMeta.label}
+                              </span>
+                              <span>· {statusMeta.label}</span>
+                              {ev.location && (
+                                <span className="inline-flex items-center gap-1 truncate">
+                                  · <MapPin className="h-3 w-3 shrink-0" />
+                                  {ev.location}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
     </div>
   );
 }
