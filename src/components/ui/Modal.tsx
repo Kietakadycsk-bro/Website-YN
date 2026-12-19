@@ -36,30 +36,30 @@ export function Modal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#202720]/35 backdrop-blur-[2px] dark:bg-black/60"
+            className="fixed inset-0 bg-[#202B3C]/40 backdrop-blur-[1px] dark:bg-black/65"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.98, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 8 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className={`relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#E4E5DC] bg-white shadow-popover dark:border-[#303C34] dark:bg-[#1B2520] sm:rounded-2xl ${maxWidthClass}`}
+            className={`relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#E5E8EF] bg-white shadow-popover dark:border-[#2B3748] dark:bg-[#172130] sm:rounded-2xl ${maxWidthClass}`}
           >
-            <div className="flex items-start justify-between border-b border-[#E4E5DC] px-6 py-4 dark:border-[#303C34]">
+            <div className="flex items-start justify-between border-b border-[#E5E8EF] px-6 py-4 dark:border-[#2B3748]">
               <div>
-                <h2 className="font-display text-[17px] font-semibold tracking-tight text-[#202720] dark:text-[#F0F2ED]">
+                <h2 className="font-display text-[17px] font-semibold tracking-tight text-[#202B3C] dark:text-[#F1F5F9]">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="mt-0.5 text-xs text-[#747D73] dark:text-[#A3AEA5]">{subtitle}</p>
+                  <p className="mt-0.5 text-xs text-[#7B8494] dark:text-[#94A3B8]">{subtitle}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-[#747D73] transition-colors hover:bg-[#F0F1E9] hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:bg-[#233029] dark:hover:text-[#F0F2ED]"
+                className="rounded-lg p-1.5 text-[#7B8494] transition-colors hover:bg-[#F7F8FA] hover:text-[#202B3C] dark:text-[#94A3B8] dark:hover:bg-[#1F2C3F] dark:hover:text-[#F1F5F9]"
                 aria-label="Đóng"
               >
                 <X className="h-4 w-4" />

@@ -48,7 +48,8 @@ export const eventService = {
     userId: string,
     values: EventFormValues,
     isAdmin = false,
-    creatorName?: string
+    creatorName?: string,
+    recurrence?: { recurrence_group_id?: string | null; recurrence_rule?: string | null }
   ): Promise<CalendarEvent> {
     if (!isAdmin) {
       const { data: ownerCheck, error: checkErr } = await supabase
@@ -81,6 +82,10 @@ export const eventService = {
         image_url: values.image_url.trim() || null,
         status: values.status,
         visibility: values.visibility,
+        priority: values.priority ?? 'medium',
+        is_all_day: values.is_all_day ?? false,
+        recurrence_group_id: recurrence?.recurrence_group_id ?? null,
+        recurrence_rule: recurrence?.recurrence_rule ?? null,
       })
       .select()
       .single();
@@ -156,5 +161,94 @@ export const eventService = {
 
     const { error } = await supabase.from('events').delete().eq('id', eventId);
     if (error) throw new Error(toVietnameseError(error, 'Không thể xóa sự kiện.'));
+  },
+
+  async updateEventSeries(
+    groupId: string,
+    userId: string,
+    patch: Partial<EventFormValues>,
+    scope: 'following' | 'all',
+    fromDate: string,
+    isAdmin = false
+  ): Promise<CalendarEvent[]> {
+    if (!isAdmin) {
+      const { data: sample, error: fetchErr } = await supabase
+        .from('events')
+        .select('id, schedules!inner(user_id)')
+        .eq('recurrence_group_id', groupId)
+        .limit(1)
+        .maybeSingle();
+
+      if (fetchErr) throw new Error(toVietnameseError(fetchErr, 'Không thể kiểm tra thông tin chuỗi sự kiện.'));
+      const ownerId = (sample as unknown as { schedules?: { user_id: string } } | null)?.schedules?.user_id;
+      if (!sample || ownerId !== userId) {
+        throw new Error('Bạn không có quyền chỉnh sửa chuỗi sự kiện này.');
+      }
+    }
+
+    const cleanPatch: Record<string, unknown> = { ...patch };
+    // Never overwrite individual occurrence dates when updating a series
+    delete cleanPatch.event_date;
+    if (typeof cleanPatch.title === 'string') cleanPatch.title = cleanPatch.title.trim();
+    if (typeof cleanPatch.description === 'string') {
+      cleanPatch.description = cleanPatch.description.trim() || null;
+    }
+    if (typeof cleanPatch.location === 'string') {
+      cleanPatch.location = cleanPatch.location.trim() || null;
+    }
+    if (typeof cleanPatch.google_maps_url === 'string') {
+      cleanPatch.google_maps_url = cleanPatch.google_maps_url.trim() || null;
+    }
+    if (typeof cleanPatch.image_url === 'string') {
+      cleanPatch.image_url = cleanPatch.image_url.trim() || null;
+    }
+
+    let query = supabase
+      .from('events')
+      .update(cleanPatch)
+      .eq('recurrence_group_id', groupId);
+
+    if (scope === 'following') {
+      query = query.gte('event_date', fromDate);
+    }
+
+    const { data, error } = await query.select();
+    if (error) throw new Error(toVietnameseError(error, 'Không thể cập nhật chuỗi sự kiện.'));
+    return (data ?? []) as CalendarEvent[];
+  },
+
+  async deleteEventSeries(
+    groupId: string,
+    userId: string,
+    scope: 'following' | 'all',
+    fromDate: string,
+    isAdmin = false
+  ): Promise<void> {
+    if (!isAdmin) {
+      const { data: sample, error: fetchErr } = await supabase
+        .from('events')
+        .select('id, schedules!inner(user_id)')
+        .eq('recurrence_group_id', groupId)
+        .limit(1)
+        .maybeSingle();
+
+      if (fetchErr) throw new Error(toVietnameseError(fetchErr, 'Không thể kiểm tra thông tin chuỗi sự kiện.'));
+      const ownerId = (sample as unknown as { schedules?: { user_id: string } } | null)?.schedules?.user_id;
+      if (!sample || ownerId !== userId) {
+        throw new Error('Bạn không có quyền xóa chuỗi sự kiện này.');
+      }
+    }
+
+    let query = supabase
+      .from('events')
+      .delete()
+      .eq('recurrence_group_id', groupId);
+
+    if (scope === 'following') {
+      query = query.gte('event_date', fromDate);
+    }
+
+    const { error } = await query;
+    if (error) throw new Error(toVietnameseError(error, 'Không thể xóa chuỗi sự kiện.'));
   },
 };

@@ -1,6 +1,6 @@
-import type { EventCategory, EventStatus, EventVisibility } from './database';
+import type { EventStatus, EventVisibility, PriorityLevel } from './database';
 
-export type CalendarViewMode = 'month' | 'week' | 'day';
+export type CalendarViewMode = 'day' | 'week' | 'month' | 'agenda';
 
 export interface EventFormValues {
   schedule_id: string;
@@ -11,11 +11,13 @@ export interface EventFormValues {
   end_time: string;
   location: string;
   google_maps_url: string;
-  category: EventCategory | string;
+  category: string;
   color: string;
   image_url: string;
   status: EventStatus;
   visibility: EventVisibility;
+  priority: PriorityLevel;
+  is_all_day: boolean;
 }
 
 export interface CalendarFilterState {
@@ -25,22 +27,46 @@ export interface CalendarFilterState {
   status: string;
 }
 
-/**
- * Restrained Swiss Editorial / Forest & Sage category palette.
- */
-export const CATEGORY_OPTIONS: Array<{
-  value: EventCategory;
+export const DEFAULT_CATEGORIES: Array<{
+  value: string;
   label: string;
   color: string;
-  tintLight: string;
+  icon: string;
+  description: string;
 }> = [
-  { value: 'work', label: 'Công việc', color: '#183D32', tintLight: '#EDF2EE' },
-  { value: 'meeting', label: 'Cuộc họp', color: '#3F745B', tintLight: '#EBF2EE' },
-  { value: 'travel', label: 'Di chuyển', color: '#597A91', tintLight: '#EEF2F5' },
-  { value: 'personal', label: 'Cá nhân', color: '#B69A69', tintLight: '#F7F3EB' },
-  { value: 'health', label: 'Sức khỏe', color: '#477A5C', tintLight: '#EDF4EF' },
-  { value: 'dining', label: 'Ẩm thực', color: '#B58A48', tintLight: '#F7F2E9' },
-  { value: 'other', label: 'Khác', color: '#747D73', tintLight: '#F0F1E9' },
+  { value: 'study', label: 'Học tập', color: '#4F83CC', icon: 'book', description: 'Học tập, nghiên cứu và khóa học' },
+  { value: 'work', label: 'Công việc', color: '#183153', icon: 'briefcase', description: 'Dự án, công việc và nhiệm vụ' },
+  { value: 'personal', label: 'Cá nhân', color: '#2E7D60', icon: 'user', description: 'Kế hoạch và thói quen cá nhân' },
+  { value: 'family', label: 'Gia đình', color: '#D97706', icon: 'home', description: 'Sự kiện và thời gian cho gia đình' },
+  { value: 'health', label: 'Sức khỏe', color: '#10B981', icon: 'heart', description: 'Thể dục, khám sức khỏe và nghỉ ngơi' },
+  { value: 'entertainment', label: 'Giải trí', color: '#7C3AED', icon: 'sparkles', description: 'Du lịch, phim ảnh và sở thích' },
+  { value: 'appointment', label: 'Cuộc hẹn', color: '#0EA5E9', icon: 'calendar', description: 'Gặp gỡ, họp mặt và đối tác' },
+  { value: 'deadline', label: 'Deadline', color: '#E77979', icon: 'flag', description: 'Mốc thời gian quan trọng cần hoàn thành' },
+  { value: 'other', label: 'Khác', color: '#7B8494', icon: 'tag', description: 'Các hoạt động khác' },
+];
+
+export const CATEGORY_OPTIONS = DEFAULT_CATEGORIES;
+
+export const PRIORITY_OPTIONS: Array<{
+  value: PriorityLevel;
+  label: string;
+  badgeClass: string;
+}> = [
+  {
+    value: 'low',
+    label: 'Thấp',
+    badgeClass: 'bg-[#F7F8FA] text-[#7B8494] border border-[#E5E8EF] dark:bg-[#172130] dark:text-[#94A3B8] dark:border-[#2B3748]',
+  },
+  {
+    value: 'medium',
+    label: 'Trung bình',
+    badgeClass: 'bg-[#EBF2FC] text-[#183153] dark:bg-[#4F83CC]/20 dark:text-[#93C5FD]',
+  },
+  {
+    value: 'high',
+    label: 'Cao',
+    badgeClass: 'bg-[#FDF2F2] text-[#C53030] dark:bg-[#E77979]/20 dark:text-[#FCA5A5]',
+  },
 ];
 
 export const STATUS_OPTIONS: Array<{
@@ -52,44 +78,47 @@ export const STATUS_OPTIONS: Array<{
     value: 'pending',
     label: 'Chưa thực hiện',
     badgeClass:
-      'bg-[#F0F1E9] text-[#747D73] border border-[#E4E5DC] dark:bg-[#233029] dark:text-[#A3AEA5] dark:border-[#303C34]',
+      'bg-[#F7F8FA] text-[#7B8494] border border-[#E5E8EF] dark:bg-[#172130] dark:text-[#94A3B8] dark:border-[#2B3748]',
   },
   {
     value: 'in_progress',
     label: 'Đang thực hiện',
     badgeClass:
-      'bg-[#DDE8DC] text-[#183D32] dark:bg-[#78A98C]/20 dark:text-[#78A98C]',
+      'bg-[#EBF2FC] text-[#183153] dark:bg-[#4F83CC]/20 dark:text-[#93C5FD]',
   },
   {
     value: 'completed',
     label: 'Hoàn thành',
     badgeClass:
-      'bg-[#EBF2EE] text-[#477A5C] dark:bg-[#477A5C]/25 dark:text-[#78A98C]',
+      'bg-[#EDF8F3] text-[#2E7D60] dark:bg-[#A8DCC8]/20 dark:text-[#A8DCC8]',
   },
   {
     value: 'cancelled',
     label: 'Đã hủy',
     badgeClass:
-      'bg-[#F8EDED] text-[#B85D55] dark:bg-[#B85D55]/20 dark:text-[#E28B83]',
+      'bg-[#FDF2F2] text-[#C53030] dark:bg-[#E77979]/20 dark:text-[#FCA5A5]',
   },
 ];
 
 export function getCategoryMeta(category: string) {
-  return CATEGORY_OPTIONS.find((c) => c.value === category) ?? CATEGORY_OPTIONS[CATEGORY_OPTIONS.length - 1];
+  return (
+    DEFAULT_CATEGORIES.find((c) => c.value === category || c.label.toLowerCase() === category.toLowerCase()) ??
+    DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1]
+  );
 }
 
 export function getStatusMeta(status: EventStatus) {
   return STATUS_OPTIONS.find((s) => s.value === status) ?? STATUS_OPTIONS[0];
 }
 
-/**
- * Maps any stored hex color or category to a restrained editorial tint + indicator color.
- */
+export function getPriorityMeta(priority: PriorityLevel = 'medium') {
+  return PRIORITY_OPTIONS.find((p) => p.value === priority) ?? PRIORITY_OPTIONS[1];
+}
+
 export function getEventEditorialStyle(colorHex?: string, category?: string) {
   const cat = getCategoryMeta(category || 'work');
   const accent = colorHex || cat.color;
   return {
     accent,
-    tintLight: cat.tintLight,
   };
 }

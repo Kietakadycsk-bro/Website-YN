@@ -63,11 +63,11 @@ export function formatShortDay(date: Date): string {
 /**
  * Builds a 42-day (6 weeks x 7 days) grid starting on Monday for Month View.
  */
-export function getMonthGridDays(anchorDate: Date): Date[] {
+export function getMonthGridDays(anchorDate: Date, weekStartsOn: 0 | 1 = 1): Date[] {
   const monthStart = startOfMonth(anchorDate);
   const monthEnd = endOfMonth(anchorDate);
-  const gridStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-  const gridEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
+  const gridStart = startOfWeek(monthStart, { weekStartsOn });
+  const gridEnd = endOfWeek(monthEnd, { weekStartsOn });
 
   const days: Date[] = [];
   let cursor = gridStart;
@@ -80,20 +80,20 @@ export function getMonthGridDays(anchorDate: Date): Date[] {
 }
 
 /**
- * Builds the 7 days of the week starting on Monday for Week View.
+ * Builds the 7 days of the week for Week View.
  */
-export function getWeekDays(anchorDate: Date): Date[] {
-  const weekStart = startOfWeek(anchorDate, { weekStartsOn: 1 });
+export function getWeekDays(anchorDate: Date, weekStartsOn: 0 | 1 = 1): Date[] {
+  const weekStart = startOfWeek(anchorDate, { weekStartsOn });
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
 export function shiftDateByView(
   anchorDate: Date,
-  view: 'month' | 'week' | 'day',
+  view: 'month' | 'week' | 'day' | 'agenda',
   direction: -1 | 1
 ): Date {
   if (view === 'month') return addMonths(anchorDate, direction);
-  if (view === 'week') return addWeeks(anchorDate, direction);
+  if (view === 'week' || view === 'agenda') return addWeeks(anchorDate, direction);
   return addDays(anchorDate, direction);
 }
 

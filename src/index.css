@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-[#F6F5EF] text-[#202720] transition-colors duration-200 dark:bg-[#121915] dark:text-[#F0F2ED];
+    @apply bg-[#F7F8FA] text-[#202B3C] transition-colors duration-200 dark:bg-[#0F1722] dark:text-[#F1F5F9];
   }
 
   h1, h2, h3, .font-display {
@@ -39,11 +39,11 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-[#D4D8CE] dark:bg-[#303C34];
+  @apply rounded-full bg-[#D1D6E0] dark:bg-[#2B3748];
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-[#9A9F97] dark:bg-[#747D73];
+  @apply bg-[#9CA3B2] dark:bg-[#475569];
 }
 
 @media print {
@@ -56,6 +56,6 @@
 
   body {
     background: #ffffff !important;
-    color: #202720 !important;
+    color: #202B3C !important;
   }
 }

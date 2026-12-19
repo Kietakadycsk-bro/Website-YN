@@ -4,13 +4,13 @@ import { MapPin, Plus } from 'lucide-react';
 import type { CalendarEvent } from '@/types/database';
 import { getEventEditorialStyle } from '@/types/calendar';
 import { useTranslation } from '@/contexts/LanguageContext';
+import { usePreferences } from '@/contexts/PreferencesContext';
 import { getDateFnsLocale, type TranslationKey } from '@/i18n/translations';
 import {
   formatDateISO,
   getMonthGridDays,
   getTodayHoChiMinh,
   getWeekDays,
-  normalizeTimeHHMM,
 } from '@/utils/timezone';
 
 interface MonthViewProps {
@@ -33,11 +33,12 @@ export function MonthView({
   onShowMoreDay,
 }: MonthViewProps) {
   const { lang, t } = useTranslation();
+  const { weekStartsOn, formatTimeDisplay } = usePreferences();
   const locale = getDateFnsLocale(lang);
-  const days = useMemo(() => getMonthGridDays(anchorDate), [anchorDate]);
+  const days = useMemo(() => getMonthGridDays(anchorDate, weekStartsOn), [anchorDate, weekStartsOn]);
   const weekdayLabels = useMemo(
-    () => getWeekDays(anchorDate).map((d) => format(d, 'EEE', { locale })),
-    [anchorDate, locale]
+    () => getWeekDays(anchorDate, weekStartsOn).map((d) => format(d, 'EEE', { locale })),
+    [anchorDate, weekStartsOn, locale]
   );
   const todayISO = getTodayHoChiMinh();
 
@@ -156,9 +157,11 @@ export function MonthView({
                     className="flex w-full items-start justify-between gap-2 rounded-[9px] border p-3 text-left"
                   >
                     <div className="min-w-0">
-                      <p className="tabular-nums text-[11px] font-medium text-[#747D73] dark:text-[#A3AEA5]">
-                        {normalizeTimeHHMM(ev.start_time)} – {normalizeTimeHHMM(ev.end_time)} ·{' '}
-                        {t(`cat_${ev.category}` as TranslationKey)}
+                      <p className="tabular-nums text-[11px] font-medium text-[#7B8494] dark:text-[#94A3B8]">
+                        {ev.is_all_day
+                          ? 'Cả ngày'
+                          : `${formatTimeDisplay(ev.start_time)} – ${formatTimeDisplay(ev.end_time)}`}{' '}
+                        · {t(`cat_${ev.category}` as TranslationKey)}
                       </p>
                       <p className="mt-0.5 text-[13.5px] font-semibold text-[#202720] dark:text-[#F0F2ED]">
                         {ev.title}
@@ -258,8 +261,8 @@ export function MonthView({
                           className="h-2 w-2 shrink-0 rounded-full"
                           style={{ backgroundColor: style.accent }}
                         />
-                        <span className="tabular-nums hidden shrink-0 font-medium text-[#747D73] dark:text-[#A3AEA5] md:inline">
-                          {normalizeTimeHHMM(ev.start_time)}
+                        <span className="tabular-nums hidden shrink-0 font-medium text-[#7B8494] dark:text-[#94A3B8] md:inline">
+                          {ev.is_all_day ? 'Cả ngày' : formatTimeDisplay(ev.start_time)}
                         </span>
                         <span className="truncate font-medium text-[#202720] dark:text-[#F0F2ED]">
                           {ev.title}

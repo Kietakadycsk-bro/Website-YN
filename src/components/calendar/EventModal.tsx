@@ -21,16 +21,17 @@ import {
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { TimePicker } from '@/components/ui/TimePicker';
-import type { ActivityLog, CalendarEvent, EventStatus, Schedule } from '@/types/database';
+import type { ActivityLog, CalendarEvent, EventStatus, PriorityLevel, Schedule } from '@/types/database';
 import {
   CATEGORY_OPTIONS,
+  PRIORITY_OPTIONS,
   STATUS_OPTIONS,
   getCategoryMeta,
   type EventFormValues,
 } from '@/types/calendar';
 import { getTodayHoChiMinh, normalizeTimeHHMM, timeToMinutes } from '@/utils/timezone';
 import { findConflictingEvents } from '@/utils/conflict';
-import type { RecurrenceFrequency } from '@/hooks/useEvents';
+import type { RecurrenceEditScope, RecurrenceFrequency } from '@/hooks/useEvents';
 import { validateEventForm, type ValidationErrors } from '@/utils/validation';
 import { storageService } from '@/services/storageService';
 import { auditService } from '@/services/auditService';
@@ -53,10 +54,11 @@ interface EventModalProps {
   onSave: (
     values: EventFormValues,
     editingEventId?: string,
-    recurrence?: { frequency: RecurrenceFrequency; occurrences: number }
+    recurrence?: { frequency: RecurrenceFrequency; occurrences: number },
+    editScope?: RecurrenceEditScope
   ) => Promise<void>;
   onQuickStatusChange?: (eventId: string, status: EventStatus) => Promise<void>;
-  onDelete: (eventId: string) => Promise<void>;
+  onDelete: (eventId: string, deleteScope?: RecurrenceEditScope) => Promise<void>;
   onRequestCreateSchedule: () => void;
 }
 
@@ -117,6 +119,8 @@ export function EventModal({
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [recurrenceFreq, setRecurrenceFreq] = useState<RecurrenceFrequency>('none');
   const [occurrences, setOccurrences] = useState<number>(4);
+  const [editScope, setEditScope] = useState<RecurrenceEditScope>('single');
+  const [deleteScope, setDeleteScope] = useState<RecurrenceEditScope>('single');
   const [hasDraft, setHasDraft] = useState(false);
   const [eventLogs, setEventLogs] = useState<ActivityLog[]>([]);
   const wasOpenRef = useRef(false);
@@ -131,10 +135,12 @@ export function EventModal({
     location: '',
     google_maps_url: '',
     category: 'work',
-    color: '#3156B8',
+    color: '#183153',
     image_url: '',
     status: 'pending',
     visibility: 'public',
+    priority: 'medium',
+    is_all_day: false,
   });
 
   // Only initialize form when modal transitions from closed -> open (prevents wiping input on tab focus/re-fetch)
@@ -148,6 +154,8 @@ export function EventModal({
 
     setErrors({});
     setConfirmDelete(false);
+    setEditScope('single');
+    setDeleteScope('single');
 
     if (selectedEvent) {
       setMode('view');
@@ -168,6 +176,8 @@ export function EventModal({
         image_url: selectedEvent.image_url ?? '',
         status: selectedEvent.status,
         visibility: selectedEvent.visibility ?? 'public',
+        priority: selectedEvent.priority ?? 'medium',
+        is_all_day: selectedEvent.is_all_day ?? false,
       });
     } else {
       setMode('create');
@@ -190,10 +200,12 @@ export function EventModal({
               location: parsed.form.location ?? '',
               google_maps_url: parsed.form.google_maps_url ?? '',
               category: parsed.form.category || 'work',
-              color: parsed.form.color || '#183D32',
+              color: parsed.form.color || '#183153',
               image_url: parsed.form.image_url ?? '',
               status: parsed.form.status || 'pending',
               visibility: parsed.form.visibility || 'public',
+              priority: parsed.form.priority || 'medium',
+              is_all_day: parsed.form.is_all_day ?? false,
             });
             setRecurrenceFreq(parsed.recurrenceFreq ?? 'none');
             setOccurrences(parsed.occurrences ?? 4);
@@ -218,10 +230,12 @@ export function EventModal({
         location: '',
         google_maps_url: '',
         category: 'work',
-        color: '#183D32',
+        color: '#183153',
         image_url: '',
         status: 'pending',
         visibility: 'public',
+        priority: 'medium',
+        is_all_day: false,
       });
     }
   }, [open, selectedEvent, initialDate, initialStartTime, initialEndTime, defaultScheduleId, schedules]);
@@ -254,10 +268,12 @@ export function EventModal({
       location: '',
       google_maps_url: '',
       category: 'work',
-      color: '#183D32',
+      color: '#183153',
       image_url: '',
       status: 'pending',
       visibility: 'public',
+      priority: 'medium',
+      is_all_day: false,
     });
   };
 
@@ -300,7 +316,8 @@ export function EventModal({
         selectedEvent?.id,
         !selectedEvent && recurrenceFreq !== 'none'
           ? { frequency: recurrenceFreq, occurrences }
-          : undefined
+          : undefined,
+        selectedEvent?.recurrence_group_id ? editScope : undefined
       );
       if (!selectedEvent) {
         localStorage.removeItem(EVENT_DRAFT_KEY);
@@ -329,7 +346,10 @@ export function EventModal({
     if (!selectedEvent) return;
     setSubmitting(true);
     try {
-      await onDelete(selectedEvent.id);
+      await onDelete(
+        selectedEvent.id,
+        selectedEvent.recurrence_group_id ? deleteScope : undefined
+      );
       onClose();
     } finally {
       setSubmitting(false);
@@ -586,10 +606,21 @@ export function EventModal({
           {canEdit && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
               {confirmDelete ? (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
                     {t('confirmDeleteEvent')}
                   </span>
+                  {selectedEvent?.recurrence_group_id && (
+                    <select
+                      value={deleteScope}
+                      onChange={(e) => setDeleteScope(e.target.value as RecurrenceEditScope)}
+                      className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs text-slate-700 dark:border-rose-900/50 dark:bg-slate-900 dark:text-slate-200"
+                    >
+                      <option value="single">Chỉ sự kiện này</option>
+                      <option value="following">Sự kiện này & các lần sau</option>
+                      <option value="all">Toàn bộ chuỗi lặp</option>
+                    </select>
+                  )}
                   <button
                     type="button"
                     onClick={handleDelete}
@@ -711,29 +742,55 @@ export function EventModal({
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  {t('startTime')}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Khung giờ
+                </span>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#183153] dark:text-[#7FA8DF]">
+                  <input
+                    type="checkbox"
+                    checked={form.is_all_day}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setForm((prev) => ({
+                        ...prev,
+                        is_all_day: checked,
+                        start_time: checked ? '00:00' : prev.start_time === '00:00' ? '09:00' : prev.start_time,
+                        end_time: checked ? '23:59' : prev.end_time === '23:59' ? '10:00' : prev.end_time,
+                      }));
+                    }}
+                    className="h-3.5 w-3.5 rounded border-slate-300 accent-[#183153]"
+                  />
+                  <span>Cả ngày</span>
                 </label>
-                <TimePicker
-                  value={form.start_time}
-                  onChange={(val) => setForm({ ...form, start_time: val })}
-                  ariaLabel={t('startTime')}
-                />
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  {t('endTime')}
-                </label>
-                <TimePicker
-                  value={form.end_time}
-                  onChange={(val) => setForm({ ...form, end_time: val })}
-                  ariaLabel={t('endTime')}
-                />
-              </div>
+              {!form.is_all_day && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                      {t('startTime')}
+                    </label>
+                    <TimePicker
+                      value={form.start_time}
+                      onChange={(val) => setForm({ ...form, start_time: val })}
+                      ariaLabel={t('startTime')}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                      {t('endTime')}
+                    </label>
+                    <TimePicker
+                      value={form.end_time}
+                      onChange={(val) => setForm({ ...form, end_time: val })}
+                      ariaLabel={t('endTime')}
+                    />
+                  </div>
+                </div>
+              )}
               {errors.end_time && (
-                <p className="col-span-2 text-[11px] text-rose-500">{errors.end_time}</p>
+                <p className="text-[11px] text-rose-500">{errors.end_time}</p>
               )}
             </div>
 
@@ -755,7 +812,25 @@ export function EventModal({
               </div>
             )}
 
-            {/* Recurring Event Controls (Create Mode Only) */}
+            {/* Recurring Event Controls (Create Mode) or Scope Selector (Edit Series) */}
+            {selectedEvent?.recurrence_group_id && mode === 'edit' && (
+              <div className="rounded-[10px] border border-[#E2E6EE] bg-[#F7F8FA] p-3 dark:border-[#243247] dark:bg-[#0D1521]/60 sm:col-span-2">
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#202B3C] dark:text-[#EEF2F7]">
+                  <Repeat className="h-3.5 w-3.5 text-[#4F83CC]" />
+                  <span>Phạm vi áp dụng thay đổi chuỗi sự kiện</span>
+                </label>
+                <select
+                  value={editScope}
+                  onChange={(e) => setEditScope(e.target.value as RecurrenceEditScope)}
+                  className="w-full rounded-[8px] border border-[#E2E6EE] bg-white px-3 py-2 text-xs text-[#202B3C] outline-none dark:border-[#243247] dark:bg-[#162030] dark:text-[#EEF2F7]"
+                >
+                  <option value="single">Chỉ sự kiện này</option>
+                  <option value="following">Sự kiện này và các lần tiếp theo</option>
+                  <option value="all">Toàn bộ chuỗi sự kiện</option>
+                </select>
+              </div>
+            )}
+
             {!selectedEvent && (
               <div className="grid gap-3 rounded-[10px] border border-[#E4E5DC] bg-[#F6F5EF]/60 p-3 dark:border-[#303C34] dark:bg-[#121915]/50 sm:col-span-2 sm:grid-cols-2">
                 <div>
@@ -813,6 +888,23 @@ export function EventModal({
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Độ ưu tiên
+              </label>
+              <select
+                value={form.priority}
+                onChange={(e) => setForm({ ...form, priority: e.target.value as PriorityLevel })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-navy-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {PRIORITY_OPTIONS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Trạng thái
               </label>
               <select
@@ -825,6 +917,23 @@ export function EventModal({
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s.value} value={s.value}>
                     {t(`status_${s.value}` as TranslationKey)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                Độ ưu tiên
+              </label>
+              <select
+                value={form.priority}
+                onChange={(e) => setForm({ ...form, priority: e.target.value as PriorityLevel })}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-navy-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {PRIORITY_OPTIONS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
                   </option>
                 ))}
               </select>

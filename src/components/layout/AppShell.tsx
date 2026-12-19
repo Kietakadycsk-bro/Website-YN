@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
-  BarChart3,
   CalendarDays,
-  FolderKanban,
+  CheckSquare,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -12,15 +11,16 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Search,
   Settings,
+  Share2,
   Sun,
-  User,
+  Tag,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useTranslation } from '@/contexts/LanguageContext';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { CommandPalette } from '@/components/ui/CommandPalette';
@@ -29,46 +29,42 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const WORKSPACE_ITEMS = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+const SIDEBAR_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays },
-  { to: '/schedules', label: 'My Plans', icon: FolderKanban },
-  { to: '/insights', label: 'Insights', icon: BarChart3 },
+  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
+  { to: '/categories', label: 'Categories', icon: Tag },
+  { to: '/shared', label: 'Shared Schedule', icon: Share2 },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
-function ChronoLuxMark() {
-  return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#183D32]/15 bg-[#183D32] text-[#F6F5EF] dark:border-[#78A98C]/30 dark:bg-[#78A98C] dark:text-[#121915]">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 4.5V8L10.5 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    </div>
-  );
+const MOBILE_BOTTOM_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
+  { to: '/shared', label: 'Shared', icon: Share2 },
+];
+
+function getPageTitle(pathname: string): string {
+  if (pathname.startsWith('/dashboard')) return 'Dashboard';
+  if (pathname.startsWith('/calendar')) return 'Calendar';
+  if (pathname.startsWith('/tasks')) return 'Tasks';
+  if (pathname.startsWith('/categories')) return 'Categories';
+  if (pathname.startsWith('/shared') || pathname.startsWith('/schedules')) return 'Shared Schedule';
+  if (pathname.startsWith('/insights')) return 'Insights';
+  if (pathname.startsWith('/settings')) return 'Settings';
+  if (pathname.startsWith('/profile')) return 'Profile';
+  return 'Lịch trình của tôi';
 }
 
 export function AppShell({ children }: AppShellProps) {
   const { user, profile, isAdmin, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-
-  const workspaceItems = [
-    { to: '/dashboard', label: t('navOverview'), icon: LayoutDashboard },
-    { to: '/calendar', label: t('navCalendar'), icon: CalendarDays },
-    { to: '/schedules', label: t('navMyPlans'), icon: FolderKanban },
-    { to: '/insights', label: t('navInsights'), icon: BarChart3 },
-  ];
-
-  const personalItems = user
-    ? [
-        { to: '/profile', label: t('navProfile'), icon: User },
-        { to: '/settings', label: t('navSettings'), icon: Settings },
-      ]
-    : [{ to: '/settings', label: t('navSettings'), icon: Settings }];
 
   const handleSignOut = async () => {
     await signOut();
@@ -78,49 +74,7 @@ export function AppShell({ children }: AppShellProps) {
   const displayName =
     profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
-  const renderNavSection = (
-    title: string,
-    items: typeof WORKSPACE_ITEMS,
-    isCompact: boolean
-  ) => (
-    <div className="space-y-1">
-      {!isCompact && (
-        <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9A9F97] dark:text-[#A3AEA5]/70">
-          {title}
-        </p>
-      )}
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            title={isCompact ? item.label : undefined}
-            onClick={() => setMobileOpen(false)}
-            className={({ isActive }) =>
-              `group relative flex items-center rounded-[9px] text-[13.5px] font-medium transition-colors duration-150 ${
-                isCompact ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
-              } ${
-                isActive
-                  ? 'bg-[#DDE8DC]/70 text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]'
-                  : 'text-[#747D73] hover:bg-[#F0F1E9]/80 hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:bg-[#233029]/60 dark:hover:text-[#F0F2ED]'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && !isCompact && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#3F745B] dark:bg-[#78A98C]" />
-                )}
-                <Icon className="h-[17px] w-[17px] shrink-0 stroke-[1.75]" />
-                {!isCompact && <span className="truncate">{item.label}</span>}
-              </>
-            )}
-          </NavLink>
-        );
-      })}
-    </div>
-  );
+  const pageTitle = getPageTitle(location.pathname);
 
   const renderSidebar = (isMobileDrawer = false) => {
     const isCompact = collapsed && !isMobileDrawer;
@@ -128,32 +82,34 @@ export function AppShell({ children }: AppShellProps) {
     return (
       <div className="flex h-full flex-col justify-between">
         <div>
-          {/* Brand Area */}
+          {/* Logo & Product Name */}
           <div
-            className={`flex h-16 items-center border-b border-[#E4E5DC] dark:border-[#303C34] ${
+            className={`flex h-16 items-center border-b border-[#E5E8EF] dark:border-[#2B3748] ${
               isCompact ? 'justify-center px-2' : 'justify-between px-4'
             }`}
           >
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <ChronoLuxMark />
+            <Link to="/calendar" className="flex items-center gap-2.5 overflow-hidden">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#183153] text-white dark:bg-[#4F83CC]">
+                <CalendarDays className="h-4 w-4" />
+              </div>
               {!isCompact && (
                 <div className="min-w-0">
-                  <span className="font-display block truncate text-[15px] font-semibold tracking-tight text-[#202720] dark:text-[#F0F2ED]">
+                  <span className="font-display block truncate text-[15px] font-semibold tracking-tight text-[#202B3C] dark:text-[#F1F5F9]">
                     Lịch trình của tôi
                   </span>
-                  <span className="block truncate text-[10px] font-medium tracking-wide text-[#9A9F97] dark:text-[#A3AEA5]">
-                    {t('brandSlogan')}
+                  <span className="block truncate text-[10px] font-medium text-[#7B8494] dark:text-[#94A3B8]">
+                    Personal Schedule
                   </span>
                 </div>
               )}
-            </div>
+            </Link>
 
             {!isMobileDrawer && (
               <button
                 type="button"
                 onClick={() => setCollapsed((c) => !c)}
-                title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="hidden rounded-lg p-1.5 text-[#9A9F97] transition-colors hover:bg-[#F0F1E9] hover:text-[#202720] dark:text-[#A3AEA5] dark:hover:bg-[#233029] dark:hover:text-[#F0F2ED] md:inline-flex"
+                title={isCompact ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+                className="hidden rounded-lg p-1.5 text-[#7B8494] transition-colors hover:bg-[#F7F8FA] hover:text-[#202B3C] dark:text-[#94A3B8] dark:hover:bg-[#1F2C3F] dark:hover:text-[#F1F5F9] md:inline-flex"
               >
                 {isCompact ? (
                   <PanelLeftOpen className="h-4 w-4" />
@@ -164,41 +120,49 @@ export function AppShell({ children }: AppShellProps) {
             )}
           </div>
 
-          {/* Quick Search Trigger (Ctrl + K) */}
-          <div className="px-3 pt-4">
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              title="Ctrl + K"
-              className={`flex w-full items-center rounded-[9px] border border-[#E4E5DC] bg-[#F6F5EF]/80 text-xs text-[#747D73] transition-colors hover:border-[#D4D8CE] hover:text-[#202720] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#F0F2ED] ${
-                isCompact ? 'justify-center p-2' : 'justify-between px-3 py-1.5'
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5" />
-                {!isCompact && <span>Search</span>}
-              </span>
-              {!isCompact && (
-                <kbd className="rounded border border-[#E4E5DC] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#9A9F97] dark:border-[#303C34] dark:bg-[#1B2520]">
-                  Ctrl K
-                </kbd>
-              )}
-            </button>
-          </div>
-
-          {/* Navigation Groups */}
-          <nav className="mt-4 space-y-6 px-3">
-            {renderNavSection(t('navWorkspace'), workspaceItems, isCompact)}
-            {renderNavSection(t('navPersonal'), personalItems, isCompact)}
+          {/* Navigation */}
+          <nav className="mt-4 space-y-1 px-3">
+            {SIDEBAR_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  title={isCompact ? item.label : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `relative flex items-center rounded-lg text-[13.5px] font-medium transition-colors duration-150 ${
+                      isCompact ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
+                    } ${
+                      isActive
+                        ? 'bg-[#EBF2FC] text-[#183153] dark:bg-[#4F83CC]/20 dark:text-[#93C5FD]'
+                        : 'text-[#7B8494] hover:bg-[#F7F8FA] hover:text-[#202B3C] dark:text-[#94A3B8] dark:hover:bg-[#1F2C3F] dark:hover:text-[#F1F5F9]'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && !isCompact && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#183153] dark:bg-[#4F83CC]" />
+                      )}
+                      <Icon className="h-[18px] w-[18px] shrink-0" />
+                      {!isCompact && <span className="truncate">{item.label}</span>}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
           </nav>
         </div>
 
-        {/* Compact Bottom Account Area */}
-        <div className="border-t border-[#E4E5DC] p-3 dark:border-[#303C34]">
+        {/* Bottom Area */}
+        <div className="border-t border-[#E5E8EF] p-3 dark:border-[#2B3748]">
           {user ? (
-            <>
-              <div
-                className={`flex items-center rounded-[10px] px-2 py-2 ${
+            <div className="space-y-2">
+              <Link
+                to="/profile"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center rounded-lg p-1.5 transition-colors hover:bg-[#F7F8FA] dark:hover:bg-[#1F2C3F] ${
                   isCompact ? 'justify-center' : 'gap-2.5'
                 }`}
               >
@@ -209,7 +173,7 @@ export function AppShell({ children }: AppShellProps) {
                     className="h-8 w-8 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DDE8DC] text-[11px] font-semibold text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#183153] text-[11px] font-semibold text-white dark:bg-[#4F83CC]">
                     {displayName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -217,83 +181,61 @@ export function AppShell({ children }: AppShellProps) {
                 {!isCompact && (
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[13px] font-medium text-[#202720] dark:text-[#F0F2ED]">
+                      <p className="truncate text-[13px] font-medium text-[#202B3C] dark:text-[#F1F5F9]">
                         {displayName}
                       </p>
                       {isAdmin && (
-                        <span className="rounded bg-[#DDE8DC] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#183D32] dark:bg-[#233029] dark:text-[#78A98C]">
+                        <span className="rounded bg-[#EBF2FC] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#183153] dark:bg-[#4F83CC]/20 dark:text-[#93C5FD]">
                           Admin
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-[11px] text-[#9A9F97] dark:text-[#A3AEA5]">
+                    <p className="truncate text-[11px] text-[#7B8494] dark:text-[#94A3B8]">
                       {user.email ?? ''}
                     </p>
                   </div>
                 )}
-              </div>
+              </Link>
 
-              <div className={`mt-1.5 flex gap-1.5 ${isCompact ? 'flex-col items-center' : 'items-center'}`}>
-                <NotificationBell />
+              <div className={`flex gap-1.5 ${isCompact ? 'flex-col items-center' : 'items-center'}`}>
                 <button
                   type="button"
                   onClick={toggleTheme}
-                  title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] px-2.5 py-1.5 text-xs font-medium text-[#747D73] transition-colors hover:border-[#D4D8CE] hover:text-[#202720] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#F0F2ED]"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E5E8EF] bg-[#F7F8FA] px-2.5 py-1.5 text-xs font-medium text-[#7B8494] transition-colors hover:text-[#202B3C] dark:border-[#2B3748] dark:bg-[#0F1722] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
                 >
                   {theme === 'dark' ? (
                     <>
-                      <Sun className="h-3.5 w-3.5 text-[#B69A69]" />
-                      {!isCompact && <span>{t('lightMode')}</span>}
+                      <Sun className="h-3.5 w-3.5 text-[#F3B66D]" />
+                      {!isCompact && <span>Light</span>}
                     </>
                   ) : (
                     <>
-                      <Moon className="h-3.5 w-3.5 text-[#183D32]" />
-                      {!isCompact && <span>{t('darkMode')}</span>}
+                      <Moon className="h-3.5 w-3.5 text-[#183153]" />
+                      {!isCompact && <span>Dark</span>}
                     </>
                   )}
                 </button>
-
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  title={t('signOut')}
-                  className="flex items-center justify-center rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] p-1.5 text-[#747D73] transition-colors hover:border-[#B85D55]/40 hover:text-[#B85D55] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5] dark:hover:text-[#E28B83]"
+                  title="Đăng xuất"
+                  className="flex items-center justify-center rounded-lg border border-[#E5E8EF] bg-[#F7F8FA] p-1.5 text-[#7B8494] transition-colors hover:text-[#E77979] dark:border-[#2B3748] dark:bg-[#0F1722] dark:text-[#94A3B8]"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
-            </>
-          ) : (
-            <div className="space-y-2">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center justify-center gap-2 rounded-[9px] bg-[#183D32] py-2 text-xs font-medium text-white transition-colors hover:bg-[#244F40] dark:bg-[#78A98C] dark:text-[#121915] ${
-                  isCompact ? 'px-2' : 'px-3'
-                }`}
-              >
-                <LogIn className="h-3.5 w-3.5 shrink-0" />
-                {!isCompact && <span>{t('signInBtn')}</span>}
-              </Link>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#E4E5DC] bg-[#F6F5EF] px-2.5 py-1.5 text-xs font-medium text-[#747D73] dark:border-[#303C34] dark:bg-[#121915] dark:text-[#A3AEA5]"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5 text-[#B69A69]" />
-                    {!isCompact && <span>{t('lightMode')}</span>}
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5 text-[#183D32]" />
-                    {!isCompact && <span>{t('darkMode')}</span>}
-                  </>
-                )}
-              </button>
             </div>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center justify-center gap-2 rounded-lg bg-[#183153] py-2 text-xs font-medium text-white transition-colors hover:bg-[#122641] dark:bg-[#4F83CC] ${
+                isCompact ? 'px-2' : 'px-3'
+              }`}
+            >
+              <LogIn className="h-3.5 w-3.5 shrink-0" />
+              {!isCompact && <span>Đăng nhập</span>}
+            </Link>
           )}
         </div>
       </div>
@@ -301,10 +243,10 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-[#F6F5EF] dark:bg-[#121915]">
-      {/* Desktop & Tablet Fixed Sidebar */}
+    <div className="flex min-h-screen overflow-x-hidden bg-[#F7F8FA] dark:bg-[#0F1722]">
+      {/* Desktop & Tablet Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-[#E4E5DC] bg-white transition-[width] duration-200 dark:border-[#303C34] dark:bg-[#1B2520] md:block ${
+        className={`hidden shrink-0 border-r border-[#E5E8EF] bg-white transition-[width] duration-200 dark:border-[#2B3748] dark:bg-[#172130] md:block ${
           collapsed ? 'w-[72px]' : 'w-[240px]'
         }`}
       >
@@ -315,15 +257,15 @@ export function AppShell({ children }: AppShellProps) {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-[#202720]/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#202B3C]/40 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 h-full w-64 border-r border-[#E4E5DC] bg-white dark:border-[#303C34] dark:bg-[#1B2520]">
+          <aside className="relative z-10 h-full w-64 border-r border-[#E5E8EF] bg-white dark:border-[#2B3748] dark:bg-[#172130]">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-4 rounded-lg p-1.5 text-[#747D73] hover:bg-[#F0F1E9] dark:text-[#A3AEA5] dark:hover:bg-[#233029]"
-              aria-label="Close menu"
+              className="absolute right-3 top-4 rounded-lg p-1.5 text-[#7B8494] hover:bg-[#F7F8FA] dark:text-[#94A3B8]"
+              aria-label="Đóng menu"
             >
               <X className="h-4 w-4" />
             </button>
@@ -332,66 +274,99 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Main Column: Topbar + Content */}
       <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
-        {/* Mobile Topbar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E4E5DC] bg-white/95 px-4 backdrop-blur-sm dark:border-[#303C34] dark:bg-[#1B2520]/95 md:hidden">
-          <div className="flex items-center gap-2.5">
+        {/* Global Topbar (Desktop & Mobile) */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E5E8EF] bg-white px-4 dark:border-[#2B3748] dark:bg-[#172130] sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-1.5 text-[#202720] hover:bg-[#F0F1E9] dark:text-[#F0F2ED] dark:hover:bg-[#233029]"
-              aria-label="Open menu"
+              className="rounded-lg p-1.5 text-[#202B3C] hover:bg-[#F7F8FA] dark:text-[#F1F5F9] dark:hover:bg-[#1F2C3F] md:hidden"
+              aria-label="Mở menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="font-display text-[15px] font-semibold text-[#202720] dark:text-[#F0F2ED]">
-              Lịch trình của tôi
+            <span className="font-display text-[17px] font-semibold tracking-tight text-[#202B3C] dark:text-[#F1F5F9]">
+              {pageTitle}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
+
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {/* Search Button (Ctrl + K) */}
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="rounded-lg p-2 text-[#202720] hover:bg-[#F0F1E9] dark:text-[#F0F2ED] dark:hover:bg-[#233029]"
-              aria-label="Search"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#E5E8EF] bg-[#F7F8FA] px-2.5 py-1.5 text-xs text-[#7B8494] transition-colors hover:border-[#D1D6E0] hover:text-[#202B3C] dark:border-[#2B3748] dark:bg-[#0F1722] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9]"
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Tìm kiếm...</span>
+              <kbd className="hidden rounded border border-[#E5E8EF] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#7B8494] dark:border-[#2B3748] dark:bg-[#172130] lg:inline">
+                Ctrl K
+              </kbd>
             </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="rounded-lg p-2 text-[#202720] hover:bg-[#F0F1E9] dark:text-[#F0F2ED] dark:hover:bg-[#233029]"
-              aria-label="Toggle theme"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-[#B69A69]" />
-              ) : (
-                <Moon className="h-4 w-4 text-[#183D32]" />
-              )}
-            </button>
+
+            {/* Quick Create Event Button */}
+            {user && (
+              <Link
+                to="/calendar?new=1"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#183153] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#122641] dark:bg-[#4F83CC] dark:hover:bg-[#3E72BA]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Tạo sự kiện</span>
+              </Link>
+            )}
+
+            {/* Notifications */}
+            {user && <NotificationBell />}
+
+            {/* Account Avatar */}
+            {user ? (
+              <Link
+                to="/profile"
+                title={displayName}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#183153] text-[11px] font-semibold text-white transition-opacity hover:opacity-90 dark:bg-[#4F83CC]"
+              >
+                {profile?.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={displayName}
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                ) : (
+                  displayName.slice(0, 2).toUpperCase()
+                )}
+              </Link>
+            ) : (
+              <Link
+                to="/login"
+                className="rounded-lg border border-[#E5E8EF] px-3 py-1.5 text-xs font-medium text-[#183153] hover:bg-[#F7F8FA] dark:border-[#2B3748] dark:text-[#93C5FD]"
+              >
+                Đăng nhập
+              </Link>
+            )}
           </div>
         </header>
 
         {!isSupabaseConfigured && (
-          <div className="border-b border-[#B58A48]/30 bg-[#F7F2E9] px-4 py-2 text-xs text-[#202720] dark:bg-[#233029] dark:text-[#F0F2ED]">
+          <div className="border-b border-[#F3B66D]/40 bg-[#FEF7EC] px-4 py-2 text-xs text-[#202B3C] dark:bg-[#23201A] dark:text-[#F1F5F9]">
             <div className="mx-auto flex max-w-[1380px] items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-[#B58A48]" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" />
               <span>
-                Chưa cấu hình Supabase: Tạo file <code className="rounded bg-white/80 px-1 dark:bg-[#121915]">.env</code> từ <code className="rounded bg-white/80 px-1 dark:bg-[#121915]">.env.example</code>.
+                Chưa cấu hình Supabase: Tạo file <code className="rounded bg-white/80 px-1 dark:bg-[#0F1722]">.env</code> từ <code className="rounded bg-white/80 px-1 dark:bg-[#0F1722]">.env.example</code>.
               </span>
             </div>
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
           {children}
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-[#E4E5DC] bg-white/95 backdrop-blur-sm dark:border-[#303C34] dark:bg-[#1B2520]/95 md:hidden">
-        {workspaceItems.map((item) => {
+      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-[#E5E8EF] bg-white/95 backdrop-blur-sm dark:border-[#2B3748] dark:bg-[#172130]/95 md:hidden">
+        {MOBILE_BOTTOM_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -400,8 +375,8 @@ export function AppShell({ children }: AppShellProps) {
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors ${
                   isActive
-                    ? 'text-[#183D32] dark:text-[#78A98C]'
-                    : 'text-[#9A9F97] dark:text-[#A3AEA5]'
+                    ? 'text-[#183153] dark:text-[#4F83CC]'
+                    : 'text-[#7B8494] dark:text-[#94A3B8]'
                 }`
               }
             >
@@ -411,6 +386,7 @@ export function AppShell({ children }: AppShellProps) {
           );
         })}
       </nav>
+
       <CommandPalette
         open={paletteOpen}
         onOpen={() => setPaletteOpen(true)}

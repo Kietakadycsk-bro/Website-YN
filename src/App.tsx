@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { LanguageProvider } from '@/contexts/LanguageContext';
+import { PreferencesProvider } from '@/contexts/PreferencesContext';
 import { ToastProvider } from '@/components/ui/Toast';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
@@ -14,14 +15,19 @@ import { CalendarPage } from '@/pages/CalendarPage';
 import { MySchedulesPage } from '@/pages/MySchedulesPage';
 import { ScheduleDetailPage } from '@/pages/ScheduleDetailPage';
 import { InsightsPage } from '@/pages/InsightsPage';
+import { TasksPage } from '@/pages/TasksPage';
+import { CategoriesPage } from '@/pages/CategoriesPage';
+import { SharedSchedulePage } from '@/pages/SharedSchedulePage';
 import { PublicSchedulePage } from '@/pages/PublicSchedulePage';
+import { PublicTokenSchedulePage } from '@/pages/PublicTokenSchedulePage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
 export function App() {
   return (
     <LanguageProvider>
-      <ThemeProvider>
+      <PreferencesProvider>
+        <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
             <BrowserRouter>
@@ -32,6 +38,7 @@ export function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/schedule/:slug" element={<PublicSchedulePage />} />
+                <Route path="/share/:token" element={<PublicTokenSchedulePage />} />
 
                 {/* Publicly Viewable Workspace (Read-Only for Guests, Editable by Creator/Admin) */}
                 <Route
@@ -64,6 +71,36 @@ export function App() {
                     <AppShell>
                       <ScheduleDetailPage />
                     </AppShell>
+                  }
+                />
+                <Route
+                  path="/tasks"
+                  element={
+                    <ProtectedRoute>
+                      <AppShell>
+                        <TasksPage />
+                      </AppShell>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/categories"
+                  element={
+                    <ProtectedRoute>
+                      <AppShell>
+                        <CategoriesPage />
+                      </AppShell>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/shared"
+                  element={
+                    <ProtectedRoute>
+                      <AppShell>
+                        <SharedSchedulePage />
+                      </AppShell>
+                    </ProtectedRoute>
                   }
                 />
                 <Route
@@ -102,6 +139,7 @@ export function App() {
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
+      </PreferencesProvider>
     </LanguageProvider>
   );
 }

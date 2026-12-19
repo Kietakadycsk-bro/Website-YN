@@ -1,15 +1,19 @@
 export type ScheduleVisibility = 'private' | 'public';
 export type EventVisibility = 'private' | 'public';
+export type PriorityLevel = 'low' | 'medium' | 'high';
 
 export type EventStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type TaskStatus = 'todo' | 'in_progress' | 'completed' | 'overdue';
 
 export type EventCategory =
+  | 'study'
   | 'work'
-  | 'travel'
   | 'personal'
-  | 'meeting'
+  | 'family'
   | 'health'
-  | 'dining'
+  | 'entertainment'
+  | 'appointment'
+  | 'deadline'
   | 'other';
 
 export type UserRole = 'user' | 'admin';
@@ -52,8 +56,64 @@ export interface CalendarEvent {
   image_url: string | null;
   status: EventStatus;
   visibility?: EventVisibility;
+  priority?: PriorityLevel;
+  is_all_day?: boolean;
+  recurrence_group_id?: string | null;
+  recurrence_rule?: string | null;
   sort_order: number;
   created_at: string;
+}
+
+export interface TaskSubtask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface TaskItem {
+  id: string;
+  owner_id: string;
+  title: string;
+  description: string | null;
+  deadline: string | null;
+  priority: PriorityLevel;
+  category: string;
+  status: TaskStatus;
+  estimated_minutes: number;
+  subtasks: TaskSubtask[];
+  linked_event_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CategoryItem {
+  id: string;
+  owner_id: string;
+  name: string;
+  icon: string;
+  color: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ShareScope = 'all' | 'range' | 'categories';
+
+export interface ShareLink {
+  id: string;
+  owner_id: string;
+  schedule_id: string | null;
+  title: string;
+  token: string;
+  scope: ShareScope;
+  start_date: string | null;
+  end_date: string | null;
+  categories: string[];
+  expires_at: string | null;
+  revoked_at: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ActivityLog {

@@ -4,6 +4,7 @@ import { GripVertical, MapPin, Plus } from 'lucide-react';
 import type { CalendarEvent } from '@/types/database';
 import { getEventEditorialStyle } from '@/types/calendar';
 import { useTranslation } from '@/contexts/LanguageContext';
+import { usePreferences } from '@/contexts/PreferencesContext';
 import { getDateFnsLocale, type TranslationKey } from '@/i18n/translations';
 import {
   formatDateISO,
@@ -97,13 +98,14 @@ export function WeekView({
   onMoveEvent,
 }: WeekViewProps) {
   const { lang, t } = useTranslation();
+  const { weekStartsOn, formatTimeDisplay } = usePreferences();
   const locale = getDateFnsLocale(lang);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const days = useMemo(() => getWeekDays(anchorDate), [anchorDate]);
+  const days = useMemo(() => getWeekDays(anchorDate, weekStartsOn), [anchorDate, weekStartsOn]);
   const todayISO = getTodayHoChiMinh();
   const nowMinutes = getNowMinutesHoChiMinh();
   const [mobileDayISO, setMobileDayISO] = useState<string>(() => {
-    const dayISOs = getWeekDays(anchorDate).map((d) => formatDateISO(d));
+    const dayISOs = getWeekDays(anchorDate, weekStartsOn).map((d) => formatDateISO(d));
     return dayISOs.includes(todayISO) ? todayISO : dayISOs[0];
   });
 
@@ -318,10 +320,10 @@ export function WeekView({
                     }}
                     className="w-full rounded-[9px] border p-3 text-left"
                   >
-                    <p className="tabular-nums text-[11px] font-medium text-[#747D73] dark:text-[#A3AEA5]">
-                      {normalizeTimeHHMM(ev.start_time)} – {normalizeTimeHHMM(ev.end_time)} ·{' '}
-                      {t(`cat_${ev.category}` as TranslationKey)}
-                    </p>
+                      <p className="tabular-nums text-[11px] font-medium text-[#7B8494] dark:text-[#94A3B8]">
+                        {formatTimeDisplay(ev.start_time)} – {formatTimeDisplay(ev.end_time)} ·{' '}
+                        {t(`cat_${ev.category}` as TranslationKey)}
+                      </p>
                     <p className="mt-0.5 text-[13.5px] font-semibold text-[#202720] dark:text-[#F0F2ED]">
                       {ev.title}
                     </p>
@@ -492,9 +494,11 @@ export function WeekView({
                       </div>
 
                       {height >= 38 && (
-                        <p className="tabular-nums mt-0.5 shrink-0 text-[10px] font-medium text-[#747D73] dark:text-[#A3AEA5]">
-                          {normalizeTimeHHMM(ev.start_time)} –{' '}
-                          {isResizingThis ? minutesToTime(endMin) : normalizeTimeHHMM(ev.end_time)}
+                        <p className="tabular-nums mt-0.5 shrink-0 text-[10px] font-medium text-[#7B8494] dark:text-[#94A3B8]">
+                          {formatTimeDisplay(ev.start_time)} –{' '}
+                          {isResizingThis
+                            ? formatTimeDisplay(minutesToTime(endMin))
+                            : formatTimeDisplay(ev.end_time)}
                         </p>
                       )}
 

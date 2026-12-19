@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { parseISO } from 'date-fns';
 import { CalendarHeader } from '@/components/calendar/CalendarHeader';
 import { MonthView } from '@/components/calendar/MonthView';
 import { WeekView } from '@/components/calendar/WeekView';
 import { DayView } from '@/components/calendar/DayView';
+import { AgendaView } from '@/components/calendar/AgendaView';
 import { CalendarSidebarPanel } from '@/components/calendar/CalendarSidebarPanel';
 import { EventModal } from '@/components/calendar/EventModal';
 import { ScheduleFormModal } from '@/components/schedule/ScheduleFormModal';
 import { useAuth } from '@/contexts/AuthContext';
-import { useEvents, type RecurrenceFrequency } from '@/hooks/useEvents';
+import { useEvents, type RecurrenceEditScope, type RecurrenceFrequency } from '@/hooks/useEvents';
 import { useSchedules } from '@/hooks/useSchedules';
 import { useToast } from '@/components/ui/Toast';
 import { findConflictingEvents } from '@/utils/conflict';
@@ -29,6 +31,7 @@ import { PrimaryButton } from '@/components/ui/Button';
 
 export function CalendarPage() {
   const { user, isAdmin } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
   const { schedules, createSchedule } = useSchedules();
   const {
@@ -39,7 +42,9 @@ export function CalendarPage() {
     createEvent,
     createRecurringEvents,
     updateEvent,
+    updateEventScope,
     deleteEvent,
+    deleteEventScope,
   } = useEvents();
 
   const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
@@ -66,6 +71,20 @@ export function CalendarPage() {
   });
 
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1' && user) {
+      setSelectedEvent(null);
+      setSlotDefaults({
+        date: getTodayHoChiMinh(),
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+      setEventModalOpen(true);
+      searchParams.delete('new');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, user]);
 
   const filteredEvents = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
@@ -124,12 +143,18 @@ export function CalendarPage() {
   const handleSaveEvent = async (
     values: EventFormValues,
     editingEventId?: string,
-    recurrence?: { frequency: RecurrenceFrequency; occurrences: number }
+    recurrence?: { frequency: RecurrenceFrequency; occurrences: number },
+    editScope?: RecurrenceEditScope
   ) => {
     try {
       if (editingEventId) {
-        await updateEvent(editingEventId, values);
-        showToast('Đã cập nhật sự kiện.', 'success');
+        if (editScope && editScope !== 'single' && selectedEvent) {
+          await updateEventScope(selectedEvent, values, editScope);
+          showToast('Đã cập nhật chuỗi sự kiện.', 'success');
+        } else {
+          await updateEvent(editingEventId, values);
+          showToast('Đã cập nhật sự kiện.', 'success');
+        }
       } else if (recurrence && recurrence.frequency !== 'none') {
         const created = await createRecurringEvents(
           values,
@@ -172,10 +197,15 @@ export function CalendarPage() {
     }
   };
 
-  const handleDeleteEvent = async (eventId: string) => {
+  const handleDeleteEvent = async (eventId: string, deleteScope?: RecurrenceEditScope) => {
     try {
-      await deleteEvent(eventId);
-      showToast('Đã xóa sự kiện.', 'success');
+      if (deleteScope && deleteScope !== 'single' && selectedEvent) {
+        await deleteEventScope(selectedEvent, deleteScope);
+        showToast('Đã xóa chuỗi sự kiện.', 'success');
+      } else {
+        await deleteEvent(eventId);
+        showToast('Đã xóa sự kiện.', 'success');
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không thể xóa sự kiện.';
       showToast(msg, 'error');
@@ -310,6 +340,13 @@ export function CalendarPage() {
                   }
                   onSelectEvent={handleOpenEventDetail}
                   onToggleComplete={handleToggleComplete}
+                />
+              )}
+
+              {viewMode === 'agenda' && (
+                <AgendaView
+                  events={filteredEvents}
+                  onSelectEvent={handleOpenEventDetail}
                 />
               )}
             </>

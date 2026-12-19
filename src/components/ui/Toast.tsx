@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed bottom-16 right-4 z-[100] flex max-w-sm flex-col gap-2 md:bottom-5">
+      <div className="fixed bottom-20 right-4 z-[100] flex max-w-sm flex-col gap-2 md:bottom-5">
         <AnimatePresence>
           {toasts.map((toast) => (
             <motion.div
@@ -44,27 +44,27 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
               transition={{ duration: 0.16 }}
-              className={`flex items-start gap-2.5 rounded-[10px] border px-4 py-3 text-[13px] shadow-popover ${
+              className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] shadow-popover ${
                 toast.type === 'success'
-                  ? 'border-[#477A5C]/30 bg-white text-[#202720] dark:border-[#78A98C]/40 dark:bg-[#233029] dark:text-[#F0F2ED]'
+                  ? 'border-[#A8DCC8] bg-white text-[#202B3C] dark:border-[#2E7D60] dark:bg-[#172130] dark:text-[#F1F5F9]'
                   : toast.type === 'error'
-                    ? 'border-[#B85D55]/35 bg-white text-[#202720] dark:border-[#B85D55]/50 dark:bg-[#233029] dark:text-[#F0F2ED]'
-                    : 'border-[#E4E5DC] bg-white text-[#202720] dark:border-[#303C34] dark:bg-[#233029] dark:text-[#F0F2ED]'
+                    ? 'border-[#E77979]/50 bg-white text-[#202B3C] dark:border-[#E77979]/60 dark:bg-[#172130] dark:text-[#F1F5F9]'
+                    : 'border-[#E5E8EF] bg-white text-[#202B3C] dark:border-[#2B3748] dark:bg-[#172130] dark:text-[#F1F5F9]'
               }`}
             >
               {toast.type === 'success' && (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#477A5C] dark:text-[#78A98C]" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2E7D60] dark:text-[#A8DCC8]" />
               )}
               {toast.type === 'error' && (
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B85D55]" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E77979]" />
               )}
               {toast.type === 'info' && (
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#597A91]" />
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#4F83CC]" />
               )}
               <span className="flex-1 leading-snug">{toast.message}</span>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="rounded p-0.5 text-[#9A9F97] hover:text-[#202720] dark:hover:text-[#F0F2ED]"
+                className="rounded p-0.5 text-[#7B8494] hover:text-[#202B3C] dark:hover:text-[#F1F5F9]"
                 aria-label="Đóng thông báo"
               >
                 <X className="h-3.5 w-3.5" />

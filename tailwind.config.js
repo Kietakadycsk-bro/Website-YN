@@ -5,40 +5,31 @@ export default {
   theme: {
     extend: {
       colors: {
-        forest: {
-          DEFAULT: '#183D32',
-          deep: '#244F40',
-          emerald: '#3F745B',
-          sage: '#DDE8DC',
-          darkPrimary: '#78A98C',
+        navy: {
+          DEFAULT: '#183153',
+          hover: '#122641',
+          soft: '#4F83CC',
+          tint: '#EBF2FC',
         },
-        ivory: {
-          DEFAULT: '#F6F5EF',
-          surface: '#F0F1E9',
-          border: '#E4E5DC',
-          strong: '#D4D8CE',
+        canvas: {
+          DEFAULT: '#F7F8FA',
+          surface: '#FFFFFF',
+          border: '#E5E8EF',
+          strong: '#D1D6E0',
         },
-        ink: {
-          DEFAULT: '#202720',
-          secondary: '#747D73',
-          muted: '#9A9F97',
+        slateink: {
+          DEFAULT: '#202B3C',
+          secondary: '#7B8494',
+          muted: '#9CA3B2',
         },
-        gold: {
-          DEFAULT: '#B69A69',
+        mint: {
+          DEFAULT: '#A8DCC8',
+          deep: '#2E7D60',
+          tint: '#EDF8F3',
         },
-        status: {
-          success: '#477A5C',
-          warning: '#B58A48',
-          danger: '#B85D55',
-          info: '#597A91',
-        },
-        dark: {
-          bg: '#121915',
-          surface: '#1B2520',
-          elevated: '#233029',
-          border: '#303C34',
-          text: '#F0F2ED',
-          secondary: '#A3AEA5',
+        semantic: {
+          warning: '#F3B66D',
+          danger: '#E77979',
         },
       },
       fontFamily: {
@@ -46,7 +37,8 @@ export default {
         display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        popover: '0 8px 24px -4px rgba(24, 61, 50, 0.08), 0 2px 6px -1px rgba(24, 61, 50, 0.04)',
+        subtle: '0 1px 2px 0 rgba(24, 49, 83, 0.04)',
+        popover: '0 10px 28px -6px rgba(24, 49, 83, 0.12), 0 2px 8px -2px rgba(24, 49, 83, 0.06)',
       },
     },
   },

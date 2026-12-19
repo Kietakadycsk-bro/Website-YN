@@ -9,6 +9,7 @@ import type { EventFormValues } from '@/types/calendar';
 import { formatDateISO, normalizeTimeHHMM } from '@/utils/timezone';
 
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly';
+export type RecurrenceEditScope = 'single' | 'following' | 'all';
 
 export function useEvents() {
   const { user, profile, isAdmin } = useAuth();
@@ -71,6 +72,8 @@ export function useEvents() {
     const count = frequency === 'none' ? 1 : Math.max(1, Math.min(12, occurrences));
     const baseDate = parseISO(values.event_date);
     const createdList: CalendarEvent[] = [];
+    const groupId = frequency !== 'none' && count > 1 ? crypto.randomUUID() : null;
+    const rule = frequency !== 'none' && count > 1 ? frequency : null;
 
     for (let i = 0; i < count; i++) {
       let targetDate = baseDate;
@@ -86,7 +89,8 @@ export function useEvents() {
           event_date: formatDateISO(targetDate),
         },
         isAdmin,
-        actorName
+        actorName,
+        { recurrence_group_id: groupId, recurrence_rule: rule }
       );
       createdList.push(created);
     }
@@ -169,6 +173,88 @@ export function useEvents() {
     }
   };
 
+  const updateEventScope = async (
+    event: CalendarEvent,
+    patch: Partial<EventFormValues>,
+    scope: RecurrenceEditScope
+  ): Promise<void> => {
+    if (!user) throw new Error('Bạn cần đăng nhập để chỉnh sửa sự kiện.');
+    if (scope === 'single' || !event.recurrence_group_id) {
+      await updateEvent(event.id, patch);
+      return;
+    }
+    const previous = events;
+    try {
+      const updatedRows = await eventService.updateEventSeries(
+        event.recurrence_group_id,
+        user.id,
+        patch,
+        scope,
+        event.event_date,
+        isAdmin
+      );
+      const updatedMap = new Map(updatedRows.map((r) => [r.id, r]));
+      setEvents((prev) =>
+        prev
+          .map((ev) => updatedMap.get(ev.id) ?? ev)
+          .sort((a, b) =>
+            a.event_date === b.event_date
+              ? a.start_time.localeCompare(b.start_time)
+              : a.event_date.localeCompare(b.event_date)
+          )
+      );
+      await auditService.logActivity({
+        schedule_id: event.schedule_id,
+        event_id: event.id,
+        action: 'update_event',
+        actor_id: user.id,
+        actor_name: actorName,
+        summary: `Cập nhật chuỗi sự kiện "${patch.title || event.title}" (${scope === 'all' ? 'toàn bộ chuỗi' : 'từ ' + event.event_date})`,
+      });
+    } catch (err) {
+      setEvents(previous);
+      throw err;
+    }
+  };
+
+  const deleteEventScope = async (
+    event: CalendarEvent,
+    scope: RecurrenceEditScope
+  ): Promise<void> => {
+    if (!user) throw new Error('Bạn cần đăng nhập để xóa sự kiện.');
+    if (scope === 'single' || !event.recurrence_group_id) {
+      await deleteEvent(event.id);
+      return;
+    }
+    const previous = events;
+    setEvents((prev) =>
+      prev.filter((ev) => {
+        if (ev.recurrence_group_id !== event.recurrence_group_id) return true;
+        if (scope === 'following') return ev.event_date < event.event_date;
+        return false;
+      })
+    );
+    try {
+      await eventService.deleteEventSeries(
+        event.recurrence_group_id,
+        user.id,
+        scope,
+        event.event_date,
+        isAdmin
+      );
+      await auditService.logActivity({
+        schedule_id: event.schedule_id,
+        action: 'delete_event',
+        actor_id: user.id,
+        actor_name: actorName,
+        summary: `Đã xóa chuỗi sự kiện "${event.title}" (${scope === 'all' ? 'toàn bộ chuỗi' : 'từ ' + event.event_date})`,
+      });
+    } catch (err) {
+      setEvents(previous);
+      throw err;
+    }
+  };
+
   return {
     events,
     loading,
@@ -177,6 +263,8 @@ export function useEvents() {
     createEvent,
     createRecurringEvents,
     updateEvent,
+    updateEventScope,
     deleteEvent,
+    deleteEventScope,
   };
 }

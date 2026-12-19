@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CalendarEvent } from '@/types/database';
 import { formatDateISO, getMonthGridDays, getTodayHoChiMinh } from '@/utils/timezone';
 import { useTranslation } from '@/contexts/LanguageContext';
+import { usePreferences } from '@/contexts/PreferencesContext';
 import { getDateFnsLocale } from '@/i18n/translations';
 
 interface MiniCalendarProps {
@@ -24,8 +25,9 @@ export function MiniCalendar({
   onChangeMonth,
 }: MiniCalendarProps) {
   const { lang } = useTranslation();
+  const { weekStartsOn } = usePreferences();
   const locale = getDateFnsLocale(lang);
-  const days = useMemo(() => getMonthGridDays(anchorDate), [anchorDate]);
+  const days = useMemo(() => getMonthGridDays(anchorDate, weekStartsOn), [anchorDate, weekStartsOn]);
   const todayISO = getTodayHoChiMinh();
 
   const eventDates = useMemo(() => {

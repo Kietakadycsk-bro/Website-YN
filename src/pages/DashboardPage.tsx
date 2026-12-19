@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
-import { ArrowRight, Check, MapPin, Plus } from 'lucide-react';
+import { ArrowRight, Check, Clock, MapPin, Plus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { getDateFnsLocale, type TranslationKey } from '@/i18n/translations';
 import { useEvents } from '@/hooks/useEvents';
+import { useTasks } from '@/hooks/useTasks';
 import { useSchedules } from '@/hooks/useSchedules';
 import { useToast } from '@/components/ui/Toast';
 import { EventModal } from '@/components/calendar/EventModal';
@@ -13,6 +14,7 @@ import { ScheduleFormModal } from '@/components/schedule/ScheduleFormModal';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button';
 import type { CalendarEvent, EventStatus } from '@/types/database';
 import {
+  getCategoryMeta,
   getEventEditorialStyle,
   getStatusMeta,
   type EventFormValues,
@@ -33,6 +35,7 @@ export function DashboardPage() {
   const locale = getDateFnsLocale(lang);
   const { showToast } = useToast();
   const { events, loading, createEvent, updateEvent, deleteEvent } = useEvents();
+  const { tasks } = useTasks();
   const { schedules, createSchedule } = useSchedules();
 
   const todayISO = getTodayHoChiMinh();
@@ -62,8 +65,55 @@ export function DashboardPage() {
       .filter((e) => e.event_date === todayISO)
       .sort((a, b) => a.start_time.localeCompare(b.start_time));
 
-    return { total, completed, upcoming, overdue, todayEvents };
-  }, [events, todayISO]);
+    const todayMinutes = todayEvents
+      .filter((e) => e.status !== 'cancelled')
+      .reduce((acc, e) => acc + Math.max(0, timeToMinutes(e.end_time) - timeToMinutes(e.start_time)), 0);
+
+    const nextEvent =
+      todayEvents.find((e) => e.status !== 'cancelled' && e.status !== 'completed' && timeToMinutes(e.start_time) >= nowMinutes) ??
+      events
+        .filter((e) => e.event_date > todayISO && e.status !== 'cancelled' && e.status !== 'completed')
+        .sort((a, b) =>
+          a.event_date === b.event_date
+            ? a.start_time.localeCompare(b.start_time)
+            : a.event_date.localeCompare(b.event_date)
+        )[0] ??
+      null;
+
+    const completedTasks = tasks.filter((tk) => tk.status === 'completed').length;
+    const upcomingTasks = tasks.filter((tk) => tk.status !== 'completed').length;
+
+    const catMinutes = new Map<string, number>();
+    events
+      .filter((e) => e.status !== 'cancelled')
+      .forEach((e) => {
+        const mins = Math.max(15, timeToMinutes(e.end_time) - timeToMinutes(e.start_time));
+        catMinutes.set(e.category, (catMinutes.get(e.category) ?? 0) + mins);
+      });
+    const totalCatMinutes = Array.from(catMinutes.values()).reduce((a, b) => a + b, 0) || 1;
+    const categoryDistribution = Array.from(catMinutes.entries())
+      .map(([cat, mins]) => ({
+        cat,
+        meta: getCategoryMeta(cat),
+        mins,
+        pct: Math.round((mins / totalCatMinutes) * 100),
+      }))
+      .sort((a, b) => b.mins - a.mins)
+      .slice(0, 5);
+
+    return {
+      total,
+      completed,
+      upcoming,
+      overdue,
+      todayEvents,
+      todayMinutes,
+      nextEvent,
+      completedTasks,
+      upcomingTasks,
+      categoryDistribution,
+    };
+  }, [events, tasks, todayISO, nowMinutes]);
 
   const planSummaries = useMemo(() => {
     return schedules.slice(0, 4).map((plan) => {
@@ -203,24 +253,26 @@ export function DashboardPage() {
       </header>
 
       {/* Daily Summary: Unified White Surface with Thin Dividers */}
-      <section className="grid grid-cols-2 divide-y divide-[#E4E5DC] rounded-[12px] border border-[#E4E5DC] bg-white dark:divide-[#303C34] dark:border-[#303C34] dark:bg-[#1B2520] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <section className="grid grid-cols-2 divide-y divide-[#E2E6EE] rounded-[12px] border border-[#E2E6EE] bg-white dark:divide-[#243247] dark:border-[#243247] dark:bg-[#162030] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
-          { label: t('totalEvents'), value: stats.total, accent: false },
-          { label: t('upcoming'), value: stats.upcoming, accent: true },
-          { label: t('completed'), value: stats.completed, accent: false },
-          { label: t('overdue'), value: stats.overdue, danger: stats.overdue > 0 },
+          { label: 'Sự kiện hôm nay', value: String(stats.todayEvents.length), accent: true },
+          {
+            label: 'Thời gian đã lên lịch',
+            value: `${Math.floor(stats.todayMinutes / 60)}h ${stats.todayMinutes % 60}m`,
+            accent: false,
+          },
+          { label: 'Công việc hoàn thành', value: String(stats.completedTasks), accent: false },
+          { label: 'Công việc sắp tới', value: String(stats.upcomingTasks), accent: false },
         ].map((item) => (
           <div key={item.label} className="px-6 py-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9F97] dark:text-[#A3AEA5]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7B8494] dark:text-[#94A3B8]">
               {item.label}
             </p>
             <p
-              className={`tabular-nums font-display mt-2 text-[30px] font-semibold leading-none ${
-                item.danger
-                  ? 'text-[#B85D55]'
-                  : item.accent
-                    ? 'text-[#3F745B] dark:text-[#78A98C]'
-                    : 'text-[#202720] dark:text-[#F0F2ED]'
+              className={`tabular-nums font-display mt-2 text-[28px] font-semibold leading-none ${
+                item.accent
+                  ? 'text-[#183153] dark:text-[#7FA8DF]'
+                  : 'text-[#202B3C] dark:text-[#EEF2F7]'
               }`}
             >
               {loading ? '—' : item.value}
@@ -228,6 +280,39 @@ export function DashboardPage() {
           </div>
         ))}
       </section>
+
+      {/* Next Event Spotlight */}
+      {stats.nextEvent && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E2E6EE] bg-white px-5 py-3.5 dark:border-[#243247] dark:bg-[#162030]">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#A8DCC8]/30 text-[#183153] dark:bg-[#4F83CC]/20 dark:text-[#7FA8DF]">
+              <Clock className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#4F83CC]">
+                Sự kiện tiếp theo
+              </p>
+              <p className="text-sm font-semibold text-[#202B3C] dark:text-[#EEF2F7]">
+                {stats.nextEvent.title}{' '}
+                <span className="tabular-nums font-normal text-[#7B8494]">
+                  · {stats.nextEvent.event_date === todayISO ? 'Hôm nay' : stats.nextEvent.event_date}{' '}
+                  ({normalizeTimeHHMM(stats.nextEvent.start_time)} – {normalizeTimeHHMM(stats.nextEvent.end_time)})
+                </span>
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedEvent(stats.nextEvent);
+              setEventModalOpen(true);
+            }}
+            className="text-xs font-medium text-[#183153] hover:underline dark:text-[#7FA8DF]"
+          >
+            Xem chi tiết →
+          </button>
+        </section>
+      )}
 
       {/* Empty State when user has zero events */}
       {!loading && events.length === 0 ? (
@@ -439,16 +524,16 @@ export function DashboardPage() {
             <section className="rounded-[12px] border border-[#E4E5DC] bg-white p-6 dark:border-[#303C34] dark:bg-[#1B2520]">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9A9F97] dark:text-[#A3AEA5]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7B8494] dark:text-[#94A3B8]">
                     PLANS
                   </p>
-                  <h2 className="font-display text-[17px] font-semibold text-[#202720] dark:text-[#F0F2ED]">
+                  <h2 className="font-display text-[17px] font-semibold text-[#202B3C] dark:text-[#EEF2F7]">
                     {t('activePlans')}
                   </h2>
                 </div>
                 <Link
-                  to="/schedules"
-                  className="text-xs font-medium text-[#3F745B] hover:underline dark:text-[#78A98C]"
+                  to="/shared"
+                  className="text-xs font-medium text-[#4F83CC] hover:underline dark:text-[#7FA8DF]"
                 >
                   {t('viewAll')}
                 </Link>
@@ -488,6 +573,38 @@ export function DashboardPage() {
                 </div>
               )}
             </section>
+
+            {/* Category Time Distribution */}
+            {stats.categoryDistribution.length > 0 && (
+              <section className="rounded-[12px] border border-[#E2E6EE] bg-white p-6 dark:border-[#243247] dark:bg-[#162030]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7B8494] dark:text-[#94A3B8]">
+                  PHÂN BỔ THỜI GIAN
+                </p>
+                <h2 className="font-display mt-0.5 text-[17px] font-semibold text-[#202B3C] dark:text-[#EEF2F7]">
+                  Theo danh mục
+                </h2>
+                <div className="mt-4 space-y-3">
+                  {stats.categoryDistribution.map((item) => (
+                    <div key={item.cat}>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-[#202B3C] dark:text-[#EEF2F7]">
+                          {t(`cat_${item.cat}` as TranslationKey) || item.meta.label}
+                        </span>
+                        <span className="tabular-nums text-[#7B8494]">
+                          {Math.floor(item.mins / 60)}h {item.mins % 60}m ({item.pct}%)
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F7F8FA] dark:bg-[#0D1521]">
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${item.pct}%`, backgroundColor: item.meta.color }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         </div>
       )}
